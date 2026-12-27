@@ -1,0 +1,177 @@
+---
+export interface Props {
+  /** Text segmented at Astro build time (zero client-side DOM splitting or layout shift) */
+  text: string;
+  /** Semantic HTML tag to render */
+  as?: 'h1' | 'h2' | 'h3' | 'h4' | 'p' | 'span' | 'blockquote';
+  /** Granularity of build-time segmentation */
+  by?: 'words' | 'chars';
+  /** Locale passed to Intl.Segmenter for proper grapheme/word boundaries */
+  locale?: string;
+  /** Delay step between consecutive segments in milliseconds (default: 28 for words, 14 for chars) */
+  staggerMs?: number;
+  /** Initial delay before sequence begins in milliseconds */
+  delayMs?: number;
+  class?: string;
+}
+
+const {
+  text,
+  as: Tag = 'h2',
+  by = 'words',
+  locale = 'de',
+  staggerMs,
+  delayMs = 0,
+  class: className = '',
+} = Astro.props;
+
+const stepMs = staggerMs ?? (by === 'words' ? 32 : 15);
+
+interface Token {
+  value: string;
+  isSpace: boolean;
+  index: number;
+}
+
+const tokens: Token[] = [];
+let activeIndex = 0;
+
+if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+  const segmenter = new Intl.Segmenter(locale, {
+    granularity: by === 'chars' ? 'grapheme' : 'word',
+  });
+  for (const part of segmenter.segment(text)) {
+    const isSpace = /^\s+$/.test(part.segment);
+    tokens.push({
+      value: part.segment,
+      isSpace,
+      index: isSpace ? -1 : activeIndex++,
+    });
+  }
+} else {
+  const rawParts = by === 'chars' ? Array.from(text) : text.split(/(\s+)/);
+  for (const value of rawParts) {
+    if (!value) continue;
+    const isSpace = /^\s+$/.test(value);
+    tokens.push({
+      value,
+      isSpace,
+      index: isSpace ? -1 : activeIndex++,
+    });
+  }
+}
+---
+
+<casoon-stagger-text class="casoon-stagger-host">
+  <Tag
+    class:list={['casoon-stagger', className]}
+    style={`--stagger-step:${stepMs}ms;--stagger-delay:${delayMs}ms;`}
+  >
+    <span class="casoon-sr-only">{text}</span>
+    <span aria-hidden="true" class="casoon-stagger-visual">
+      {
+        tokens.map((token) =>
+          token.isSpace ? (
+            token.value
+          ) : (
+            <span class="stagger-mask">
+              <span class="stagger-unit" style={`--i:${token.index};`}>
+                {token.value}
+              </span>
+            </span>
+          )
+        )
+      }
+    </span>
+  </Tag>
+</casoon-stagger-text>
+
+<style>
+  .casoon-stagger-host {
+    display: contents;
+  }
+
+  .casoon-stagger {
+    position: relative;
+    margin: 0;
+  }
+
+  .casoon-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .stagger-mask {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: bottom;
+    padding-bottom: 0.08em;
+    margin-bottom: -0.08em;
+  }
+
+  .stagger-unit {
+    display: inline-block;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    casoon-stagger-text.is-ready .stagger-unit {
+      transform: translateY(108%);
+      opacity: 0;
+      transition:
+        transform 0.62s cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 0.45s ease-out;
+      transition-delay: calc(var(--stagger-delay, 0ms) + var(--i, 0) * var(--stagger-step, 30ms));
+    }
+
+    casoon-stagger-text.is-ready.is-visible .stagger-unit {
+      transform: translateY(0%);
+      opacity: 1;
+    }
+  }
+</style>
+
+<script>
+  class CasoonStaggerText extends HTMLElement {
+    #observer: IntersectionObserver | null = null;
+
+    connectedCallback() {
+      if (this.#observer || this.classList.contains('is-visible')) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      const target = this.firstElementChild ?? this;
+      this.classList.add('is-ready');
+
+      this.#observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              requestAnimationFrame(() => this.classList.add('is-visible'));
+              this.#observer?.disconnect();
+              this.#observer = null;
+              break;
+            }
+          }
+        },
+        { threshold: 0.15 }
+      );
+
+      this.#observer.observe(target);
+    }
+
+    disconnectedCallback() {
+      this.#observer?.disconnect();
+      this.#observer = null;
+    }
+  }
+
+  if (!customElements.get('casoon-stagger-text')) {
+    customElements.define('casoon-stagger-text', CasoonStaggerText);
+  }
+</script>

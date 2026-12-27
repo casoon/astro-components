@@ -1,0 +1,335 @@
+---
+export interface Props {
+  /** Image URL for the "before" layer (alternatively pass <slot name="before" /> for Astro <Image /> / <Picture />) */
+  before?: string;
+  /** Image URL for the "after" layer (alternatively pass <slot name="after" /> for Astro <Image /> / <Picture />) */
+  after?: string;
+  /** Accessible alt text for the before image */
+  altBefore?: string;
+  /** Accessible alt text for the after image */
+  altAfter?: string;
+  /** Visible badge label for the before side (set "" to hide) */
+  labelBefore?: string;
+  /** Visible badge label for the after side (set "" to hide) */
+  labelAfter?: string;
+  /** Initial split percentage (0–100, default: 50) */
+  initial?: number;
+  /** Split axis */
+  orientation?: 'horizontal' | 'vertical';
+  /** Optional CSS aspect-ratio (e.g. "16 / 10") */
+  aspectRatio?: string;
+  /** Screen-reader label for the interactive range control */
+  ariaLabel?: string;
+  class?: string;
+}
+
+const {
+  before,
+  after,
+  altBefore = 'Vorher',
+  altAfter = 'Nachher',
+  labelBefore,
+  labelAfter,
+  initial = 50,
+  orientation = 'horizontal',
+  aspectRatio,
+  ariaLabel = 'Bildvergleich verschieben',
+  class: className = '',
+} = Astro.props;
+
+const clampedInitial = Math.min(100, Math.max(0, initial));
+const resolvedLabelBefore = labelBefore ?? altBefore;
+const resolvedLabelAfter = labelAfter ?? altAfter;
+const hasBeforeSlot = Astro.slots.has('before');
+const hasAfterSlot = Astro.slots.has('after');
+---
+
+<casoon-before-after
+  class:list={['casoon-ba', `is-${orientation}`, className]}
+  style={`--casoon-ba-pos:${clampedInitial}%;${aspectRatio ? `aspect-ratio:${aspectRatio};` : ''}`}
+>
+  <div class="ba-stage">
+    <div class="ba-layer ba-after">
+      {hasAfterSlot ? <slot name="after" /> : after && <img src={after} alt={altAfter} loading="lazy" decoding="async" />}
+    </div>
+
+    <div class="ba-layer ba-before">
+      {hasBeforeSlot ? <slot name="before" /> : before && <img src={before} alt={altBefore} loading="lazy" decoding="async" />}
+    </div>
+
+    {resolvedLabelBefore && <span class="ba-badge ba-badge-before" aria-hidden="true">{resolvedLabelBefore}</span>}
+    {resolvedLabelAfter && <span class="ba-badge ba-badge-after" aria-hidden="true">{resolvedLabelAfter}</span>}
+
+    <div class="ba-divider" aria-hidden="true">
+      <span class="ba-grip">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          {orientation === 'horizontal' ? (
+            <>
+              <path d="M5.5 4.5 2 8l3.5 3.5" />
+              <path d="M10.5 4.5 14 8l-3.5 3.5" />
+            </>
+          ) : (
+            <>
+              <path d="M4.5 5.5 8 2l3.5 3.5" />
+              <path d="M4.5 10.5 8 14l3.5-3.5" />
+            </>
+          )}
+        </svg>
+      </span>
+    </div>
+
+    <input
+      class="ba-range"
+      type="range"
+      min="0"
+      max="100"
+      step="0.2"
+      value={clampedInitial}
+      aria-label={ariaLabel}
+    />
+  </div>
+</casoon-before-after>
+
+<style>
+  .casoon-ba {
+    --casoon-ba-line: rgba(255, 255, 255, 0.9);
+    --casoon-ba-handle-bg: rgba(18, 18, 20, 0.82);
+    --casoon-ba-handle-fg: #fafafa;
+    --casoon-ba-radius: 10px;
+
+    position: relative;
+    display: block;
+    width: 100%;
+    border-radius: var(--casoon-ba-radius);
+    overflow: hidden;
+    user-select: none;
+    background: color-mix(in oklab, currentColor 6%, transparent);
+    border: 1px solid color-mix(in oklab, currentColor 12%, transparent);
+  }
+
+  .ba-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  .ba-layer {
+    width: 100%;
+    height: 100%;
+  }
+
+  .ba-after {
+    position: relative;
+  }
+
+  .ba-before {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    will-change: clip-path;
+  }
+
+  .casoon-ba.is-horizontal .ba-before {
+    clip-path: inset(0 calc(100% - var(--casoon-ba-pos, 50%)) 0 0);
+  }
+
+  .casoon-ba.is-vertical .ba-before {
+    clip-path: inset(0 0 calc(100% - var(--casoon-ba-pos, 50%)) 0);
+  }
+
+  .ba-layer :global(img),
+  .ba-layer :global(picture),
+  .ba-layer :global(svg),
+  .ba-layer :global(video) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+
+  .ba-divider {
+    position: absolute;
+    z-index: 3;
+    pointer-events: none;
+    background: var(--casoon-ba-line);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
+  }
+
+  .casoon-ba.is-horizontal .ba-divider {
+    top: 0;
+    bottom: 0;
+    left: var(--casoon-ba-pos, 50%);
+    width: 1px;
+    transform: translateX(-0.5px);
+  }
+
+  .casoon-ba.is-vertical .ba-divider {
+    left: 0;
+    right: 0;
+    top: var(--casoon-ba-pos, 50%);
+    height: 1px;
+    transform: translateY(-0.5px);
+  }
+
+  .ba-grip {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: var(--casoon-ba-handle-bg);
+    color: var(--casoon-ba-handle-fg);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+  }
+
+  .casoon-ba:hover .ba-grip {
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+
+  .casoon-ba:has(.ba-range:focus-visible) .ba-grip {
+    box-shadow:
+      0 0 0 2px #ffffff,
+      0 0 0 4px #c2410c,
+      0 4px 16px rgba(0, 0, 0, 0.3);
+  }
+
+  .ba-badge {
+    position: absolute;
+    z-index: 3;
+    pointer-events: none;
+    padding: 0.25rem 0.55rem;
+    border-radius: 4px;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: rgba(15, 15, 17, 0.68);
+    color: rgba(250, 250, 250, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(6px);
+  }
+
+  .casoon-ba.is-horizontal .ba-badge-before {
+    left: 0.75rem;
+    bottom: 0.75rem;
+  }
+
+  .casoon-ba.is-horizontal .ba-badge-after {
+    right: 0.75rem;
+    bottom: 0.75rem;
+  }
+
+  .casoon-ba.is-vertical .ba-badge-before {
+    top: 0.75rem;
+    left: 0.75rem;
+  }
+
+  .casoon-ba.is-vertical .ba-badge-after {
+    bottom: 0.75rem;
+    left: 0.75rem;
+  }
+
+  .ba-range {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+
+  .casoon-ba.is-vertical .ba-range {
+    cursor: ns-resize;
+    touch-action: pan-x;
+    writing-mode: vertical-lr;
+  }
+</style>
+
+<script>
+  class CasoonBeforeAfter extends HTMLElement {
+    #cleanup: (() => void) | null = null;
+
+    connectedCallback() {
+      if (this.#cleanup) return;
+      const input = this.querySelector<HTMLInputElement>('.ba-range');
+      if (!input) return;
+
+      const isVertical = this.classList.contains('is-vertical');
+
+      const sync = () => {
+        const val = Math.min(100, Math.max(0, Number(input.value)));
+        this.style.setProperty('--casoon-ba-pos', `${val}%`);
+      };
+
+      // Direct pointer scrubbing on vertical mode (writing-mode range direction varies across engines)
+      let dragging = false;
+      const updateFromPointer = (e: PointerEvent) => {
+        const rect = this.getBoundingClientRect();
+        const ratio = isVertical
+          ? (e.clientY - rect.top) / Math.max(1, rect.height)
+          : (e.clientX - rect.left) / Math.max(1, rect.width);
+        const pct = Math.min(100, Math.max(0, ratio * 100));
+        input.value = pct.toFixed(1);
+        this.style.setProperty('--casoon-ba-pos', `${pct.toFixed(2)}%`);
+      };
+
+      const onPointerDown = (e: PointerEvent) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        dragging = true;
+        input.focus({ preventScroll: true });
+        input.setPointerCapture?.(e.pointerId);
+        updateFromPointer(e);
+      };
+
+      const onPointerMove = (e: PointerEvent) => {
+        if (!dragging) return;
+        updateFromPointer(e);
+      };
+
+      const onPointerUp = (e: PointerEvent) => {
+        if (!dragging) return;
+        dragging = false;
+        if (input.hasPointerCapture?.(e.pointerId)) {
+          input.releasePointerCapture(e.pointerId);
+        }
+      };
+
+      input.addEventListener('input', sync);
+      input.addEventListener('pointerdown', onPointerDown);
+      input.addEventListener('pointermove', onPointerMove);
+      input.addEventListener('pointerup', onPointerUp);
+      input.addEventListener('pointercancel', onPointerUp);
+
+      sync();
+
+      this.#cleanup = () => {
+        input.removeEventListener('input', sync);
+        input.removeEventListener('pointerdown', onPointerDown);
+        input.removeEventListener('pointermove', onPointerMove);
+        input.removeEventListener('pointerup', onPointerUp);
+        input.removeEventListener('pointercancel', onPointerUp);
+      };
+    }
+
+    disconnectedCallback() {
+      this.#cleanup?.();
+      this.#cleanup = null;
+    }
+  }
+
+  if (!customElements.get('casoon-before-after')) {
+    customElements.define('casoon-before-after', CasoonBeforeAfter);
+  }
+</script>

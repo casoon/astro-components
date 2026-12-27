@@ -1,0 +1,272 @@
+---
+export interface Props {
+  /** Number of elevation isoline thresholds (default: 9) */
+  levels?: number;
+  /** Sampling grid resolution in CSS px — smaller = finer curves (default: 14) */
+  resolution?: number;
+  /** Morphing speed of the elevation field (default: 0.16) */
+  speed?: number;
+  /** Spatial frequency / zoom of the terrain (default: 0.0045) */
+  scale?: number;
+  /** Highlight every Nth index contour in the accent color (default: 4, 0 = monochrome) */
+  accentEvery?: number;
+  /** Container CSS height when used standalone (default: "100%") */
+  height?: string;
+  class?: string;
+}
+
+const {
+  levels = 9,
+  resolution = 14,
+  speed = 0.16,
+  scale = 0.0045,
+  accentEvery = 4,
+  height = '100%',
+  class: className = '',
+} = Astro.props;
+---
+
+<casoon-topo-contours
+  class:list={['casoon-topo', className]}
+  style={`--topo-height:${height};`}
+  data-levels={levels}
+  data-resolution={resolution}
+  data-speed={speed}
+  data-scale={scale}
+  data-accent-every={accentEvery}
+  aria-hidden="true"
+>
+  <canvas></canvas>
+</casoon-topo-contours>
+
+<style>
+  .casoon-topo {
+    --casoon-topo-ink-light: #18181b;
+    --casoon-topo-ink-dark: #f4f4f5;
+    --casoon-topo-accent-light: #c2410c;
+    --casoon-topo-accent-dark: #fb923c;
+
+    --casoon-topo-ink: var(--casoon-topo-ink-light);
+    --casoon-topo-accent: var(--casoon-topo-accent-light);
+
+    position: relative;
+    display: block;
+    width: 100%;
+    height: var(--topo-height, 100%);
+    min-height: 120px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .casoon-topo {
+      --casoon-topo-ink: var(--casoon-topo-ink-dark);
+      --casoon-topo-accent: var(--casoon-topo-accent-dark);
+    }
+  }
+
+  @supports (color: light-dark(white, black)) {
+    .casoon-topo {
+      --casoon-topo-ink: light-dark(var(--casoon-topo-ink-light), var(--casoon-topo-ink-dark));
+      --casoon-topo-accent: light-dark(
+        var(--casoon-topo-accent-light),
+        var(--casoon-topo-accent-dark)
+      );
+    }
+  }
+
+  .casoon-topo canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>
+
+<script>
+  import {
+    mountManagedCanvas,
+    resolveColorToRgb,
+    type ManagedCanvasController,
+  } from '../../client/canvas';
+
+  // Fast deterministic 2D + time layered trigonometric/value field (zero allocations per sample)
+  function elevationField(x: number, y: number, t: number): number {
+    const a = Math.sin(x * 1.1 + t * 0.7) * Math.cos(y * 0.9 - t * 0.5);
+    const b = Math.sin((x * 0.6 - y * 0.8) * 1.7 + t * 0.45) * 0.55;
+    const c = Math.cos((x * 1.8 + y * 1.4) + Math.sin(x * 0.9 - t * 0.35)) * 0.32;
+    return (a + b + c + 1.87) / 3.74; // normalized ~ [0, 1]
+  }
+
+  class CasoonTopoContours extends HTMLElement {
+    #controller: ManagedCanvasController | null = null;
+
+    connectedCallback() {
+      if (this.#controller) return;
+      const canvas = this.querySelector('canvas');
+      if (!canvas) return;
+
+      const levels = Math.min(20, Math.max(3, Number(this.dataset.levels) || 9));
+      const step = Math.min(36, Math.max(8, Number(this.dataset.resolution) || 14));
+      const speed = Math.max(0, Number(this.dataset.speed) ?? 0.16);
+      const scale = Math.max(0.001, Number(this.dataset.scale) || 0.0045);
+      const accentEvery = Math.max(0, Number(this.dataset.accentEvery) ?? 4);
+
+      let cols = 0;
+      let rows = 0;
+      let grid = new Float32Array(0);
+      let inkRgb: [number, number, number] = [24, 24, 27];
+      let accentRgb: [number, number, number] = [194, 65, 12];
+
+      const syncColors = () => {
+        const computed = getComputedStyle(this);
+        const rawInk = computed.getPropertyValue('--casoon-topo-ink').trim() || 'currentColor';
+        const rawAccent =
+          computed.getPropertyValue('--casoon-accent').trim() ||
+          computed.getPropertyValue('--casoon-topo-accent').trim();
+        inkRgb = resolveColorToRgb(this, rawInk, [24, 24, 27]);
+        accentRgb = resolveColorToRgb(this, rawAccent || '#c2410c', [194, 65, 12]);
+      };
+
+      syncColors();
+
+      this.#controller = mountManagedCanvas(this, canvas, {
+        trackPointer: true,
+        fps: 45,
+        onResize: (w, h) => {
+          cols = Math.ceil(w / step) + 1;
+          rows = Math.ceil(h / step) + 1;
+          grid = new Float32Array(cols * rows);
+          syncColors();
+        },
+        onThemeChange: syncColors,
+        onFrame: ({ ctx, width, height, time, pointer }) => {
+          ctx.clearRect(0, 0, width, height);
+          if (cols < 2 || rows < 2) return;
+
+          const t = time * 0.001 * speed;
+
+          // 1. Sample scalar elevation field
+          for (let r = 0; r < rows; r++) {
+            const py = r * step;
+            for (let c = 0; c < cols; c++) {
+              const px = c * step;
+              let val = elevationField(px * scale, py * scale, t);
+
+              if (pointer.active) {
+                const dx = px - pointer.x;
+                const dy = py - pointer.y;
+                const d2 = dx * dx + dy * dy;
+                if (d2 < 32400) {
+                  const influence = 1 - d2 / 32400;
+                  val += influence * influence * 0.18;
+                }
+              }
+
+              grid[r * cols + c] = val;
+            }
+          }
+
+          // 2. Marching Squares contour extraction per threshold level
+          const lerp = (a: number, b: number, threshold: number) => {
+            const denom = b - a;
+            if (Math.abs(denom) < 1e-5) return 0.5;
+            return Math.min(1, Math.max(0, (threshold - a) / denom));
+          };
+
+          for (let l = 1; l <= levels; l++) {
+            const threshold = l / (levels + 1);
+            const isIndexLine = accentEvery > 0 && l % accentEvery === 0;
+
+            ctx.beginPath();
+            ctx.lineWidth = isIndexLine ? 1.15 : 0.85;
+            ctx.strokeStyle = isIndexLine
+              ? `rgba(${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}, 0.48)`
+              : `rgba(${inkRgb[0]}, ${inkRgb[1]}, ${inkRgb[2]}, 0.16)`;
+
+            for (let r = 0; r < rows - 1; r++) {
+              const y = r * step;
+              const rowOffset = r * cols;
+              const nextRowOffset = (r + 1) * cols;
+
+              for (let c = 0; c < cols - 1; c++) {
+                const x = c * step;
+                const v0 = grid[rowOffset + c]!; // top-left
+                const v1 = grid[rowOffset + c + 1]!; // top-right
+                const v2 = grid[nextRowOffset + c + 1]!; // bottom-right
+                const v3 = grid[nextRowOffset + c]!; // bottom-left
+
+                let mask = 0;
+                if (v0 >= threshold) mask |= 8;
+                if (v1 >= threshold) mask |= 4;
+                if (v2 >= threshold) mask |= 2;
+                if (v3 >= threshold) mask |= 1;
+
+                if (mask === 0 || mask === 15) continue;
+
+                const topX = x + lerp(v0, v1, threshold) * step;
+                const topY = y;
+                const rightX = x + step;
+                const rightY = y + lerp(v1, v2, threshold) * step;
+                const bottomX = x + lerp(v3, v2, threshold) * step;
+                const bottomY = y + step;
+                const leftX = x;
+                const leftY = y + lerp(v0, v3, threshold) * step;
+
+                const seg = (ax: number, ay: number, bx: number, by: number) => {
+                  ctx.moveTo(ax, ay);
+                  ctx.lineTo(bx, by);
+                };
+
+                switch (mask) {
+                  case 1:
+                  case 14:
+                    seg(leftX, leftY, bottomX, bottomY);
+                    break;
+                  case 2:
+                  case 13:
+                    seg(bottomX, bottomY, rightX, rightY);
+                    break;
+                  case 3:
+                  case 12:
+                    seg(leftX, leftY, rightX, rightY);
+                    break;
+                  case 4:
+                  case 11:
+                    seg(topX, topY, rightX, rightY);
+                    break;
+                  case 5:
+                    seg(leftX, leftY, topX, topY);
+                    seg(bottomX, bottomY, rightX, rightY);
+                    break;
+                  case 6:
+                  case 9:
+                    seg(topX, topY, bottomX, bottomY);
+                    break;
+                  case 7:
+                  case 8:
+                    seg(leftX, leftY, topX, topY);
+                    break;
+                  case 10:
+                    seg(topX, topY, rightX, rightY);
+                    seg(leftX, leftY, bottomX, bottomY);
+                    break;
+                }
+              }
+            }
+
+            ctx.stroke();
+          }
+        },
+      });
+    }
+
+    disconnectedCallback() {
+      this.#controller?.destroy();
+      this.#controller = null;
+    }
+  }
+
+  if (!customElements.get('casoon-topo-contours')) {
+    customElements.define('casoon-topo-contours', CasoonTopoContours);
+  }
+</script>

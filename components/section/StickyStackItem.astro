@@ -1,0 +1,109 @@
+---
+export interface Props {
+  /** Zero-based or 1-based stack order for incremental sticky top offset (default: 0) */
+  index?: number;
+  /** Visible tabular chapter code (e.g. "01", defaults to formatted index + 1) */
+  code?: string;
+  /** Card title */
+  title: string;
+  /** Optional category / specification tag */
+  tag?: string;
+  class?: string;
+}
+
+const {
+  index = 0,
+  code,
+  title,
+  tag,
+  class: className = '',
+} = Astro.props;
+
+const displayCode = code ?? String(index + 1).padStart(2, '0');
+---
+
+<article class:list={['casoon-stack-item', className]} style={`--item-index:${index};`}>
+  <header class="stack-item-header">
+    <span class="stack-item-code">{displayCode}</span>
+    {tag && <span class="stack-item-tag">{tag}</span>}
+  </header>
+  <h3 class="stack-item-title">{title}</h3>
+  <div class="stack-item-body">
+    <slot />
+  </div>
+</article>
+
+<style>
+  .casoon-stack-item {
+    --stack-card-bg-light: #fcfcfa;
+    --stack-card-bg-dark: #151518;
+    --stack-card-bg: var(--stack-card-bg-light);
+
+    position: sticky;
+    top: calc(var(--stack-top, 5.5rem) + var(--item-index, 0) * var(--stack-step, 1.35rem));
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+    border-radius: 12px;
+    background: var(--stack-card-bg);
+    border: 1px solid color-mix(in oklab, currentColor 14%, transparent);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.06);
+    transform-origin: 50% 0%;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .casoon-stack-item {
+      --stack-card-bg: var(--stack-card-bg-dark);
+      box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  @supports (color: light-dark(white, black)) {
+    .casoon-stack-item {
+      --stack-card-bg: light-dark(var(--stack-card-bg-light), var(--stack-card-bg-dark));
+    }
+  }
+
+  .stack-item-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid color-mix(in oklab, currentColor 11%, transparent);
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .stack-item-code {
+    font-variant-numeric: tabular-nums;
+    color: var(--casoon-accent, #c2410c);
+    font-weight: 600;
+  }
+
+  .stack-item-tag {
+    color: color-mix(in oklab, currentColor 58%, transparent);
+  }
+
+  .stack-item-title {
+    margin: 0 0 0.85rem;
+    font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.18;
+  }
+
+  .stack-item-body {
+    color: color-mix(in oklab, currentColor 78%, transparent);
+    line-height: 1.6;
+    font-size: 0.98rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .casoon-stack-item {
+      position: relative;
+      top: auto;
+    }
+  }
+</style>

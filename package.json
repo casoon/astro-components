@@ -1,27 +1,60 @@
 {
   "name": "@casoon/astro-components",
-  "version": "0.3.1",
-  "description": "UI-Komponenten für Astro-Projekte",
+  "version": "1.0.0",
+  "description": "Zero-dependency editorial, tactile & motion primitives for Astro — built on modern CSS, Custom Elements, and Retina Canvas.",
   "type": "module",
+  "main": "./index.ts",
+  "types": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./HairlineGrid": "./components/surface/HairlineGrid.astro",
+    "./TopoContours": "./components/surface/TopoContours.astro",
+    "./DitherSurface": "./components/surface/DitherSurface.astro",
+    "./FlockingSwarms": "./components/surface/FlockingSwarms.astro",
+    "./BeforeAfter": "./components/media/BeforeAfter.astro",
+    "./ImageZoom": "./components/media/ImageZoom.astro",
+    "./ScrollMaskHero": "./components/section/ScrollMaskHero.astro",
+    "./StickyStack": "./components/section/StickyStack.astro",
+    "./StickyStackItem": "./components/section/StickyStackItem.astro",
+    "./StaggerText": "./components/typography/StaggerText.astro",
+    "./TabularMetric": "./components/typography/TabularMetric.astro",
+    "./ReadingRuler": "./components/navigation/ReadingRuler.astro",
+    "./CanvasGrid": "./components/grid/CanvasGrid.astro",
+    "./BeforeAfterSlider": "./components/image/BeforeAfterSlider.astro",
+    "./HeroSection": "./components/section/HeroSection.astro",
+    "./FlockingPixelSwarms": "./components/animation/FlockingPixelSwarms.astro",
+    "./client/canvas": "./client/canvas.ts"
+  },
   "files": [
-    "components"
+    "index.ts",
+    "client",
+    "components",
+    "README.md",
+    "LICENSE"
   ],
+  "scripts": {
+    "dev": "astro dev --root playground",
+    "build": "astro check && astro check --root playground && astro build --root playground",
+    "preview": "astro preview --root playground",
+    "check": "astro check && astro check --root playground"
+  },
   "keywords": [
-    "astro-component",
     "astro",
+    "astro-component",
+    "design-engineering",
+    "editorial",
+    "scroll-driven-animations",
+    "view-transitions",
+    "custom-elements",
     "canvas",
-    "grid",
-    "animation",
-    "ui",
-    "hero-section",
-    "svg-overlay",
-    "mask-animation",
-    "css-animation"
+    "dither",
+    "typography",
+    "zero-dependency"
   ],
-  "author": "",
+  "author": "CASOON",
   "license": "MIT",
   "peerDependencies": {
-    "astro": "^4.0.0 || ^5.0.0"
+    "astro": "^5.0.0 || ^6.0.0 || ^7.0.0"
   },
   "repository": {
     "type": "git",
@@ -30,5 +63,10 @@
   "bugs": {
     "url": "https://github.com/casoon/astro-components/issues"
   },
-  "homepage": "https://github.com/casoon/astro-components#readme"
+  "homepage": "https://github.com/casoon/astro-components#readme",
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "astro": "^7.5.3",
+    "typescript": "^6.0.3"
+  }
 }

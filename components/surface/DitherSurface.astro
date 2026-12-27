@@ -1,0 +1,214 @@
+---
+export interface Props {
+  /** Size of each quantized dither pixel in CSS px (default: 3) */
+  pixelSize?: number;
+  /** Wave animation speed (default: 0.35) */
+  speed?: number;
+  /** Contrast curve steepness (default: 1.2) */
+  contrast?: number;
+  /** Density bias from -0.4 (sparse) to 0.4 (dense) */
+  bias?: number;
+  /** Use --casoon-accent instead of monochrome currentColor */
+  accent?: boolean;
+  /** Container CSS height (default: "100%") */
+  height?: string;
+  class?: string;
+}
+
+const {
+  pixelSize = 3,
+  speed = 0.35,
+  contrast = 1.2,
+  bias = -0.08,
+  accent = false,
+  height = '100%',
+  class: className = '',
+} = Astro.props;
+---
+
+<casoon-dither-surface
+  class:list={['casoon-dither', className]}
+  style={`--dither-height:${height};`}
+  data-pixel-size={pixelSize}
+  data-speed={speed}
+  data-contrast={contrast}
+  data-bias={bias}
+  data-accent={accent ? 'true' : 'false'}
+  aria-hidden="true"
+>
+  <canvas></canvas>
+</casoon-dither-surface>
+
+<style>
+  .casoon-dither {
+    --casoon-dither-ink-light: #18181b;
+    --casoon-dither-ink-dark: #f4f4f5;
+    --casoon-dither-accent-light: #c2410c;
+    --casoon-dither-accent-dark: #fb923c;
+
+    --casoon-dither-ink: var(--casoon-dither-ink-light);
+    --casoon-dither-accent: var(--casoon-dither-accent-light);
+
+    position: relative;
+    display: block;
+    width: 100%;
+    height: var(--dither-height, 100%);
+    min-height: 120px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .casoon-dither {
+      --casoon-dither-ink: var(--casoon-dither-ink-dark);
+      --casoon-dither-accent: var(--casoon-dither-accent-dark);
+    }
+  }
+
+  @supports (color: light-dark(white, black)) {
+    .casoon-dither {
+      --casoon-dither-ink: light-dark(
+        var(--casoon-dither-ink-light),
+        var(--casoon-dither-ink-dark)
+      );
+      --casoon-dither-accent: light-dark(
+        var(--casoon-dither-accent-light),
+        var(--casoon-dither-accent-dark)
+      );
+    }
+  }
+
+  .casoon-dither canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+</style>
+
+<script>
+  import {
+    mountManagedCanvas,
+    resolveColorToRgb,
+    type ManagedCanvasController,
+  } from '../../client/canvas';
+
+  // Classic 8x8 Bayer ordered dithering threshold matrix normalized to [0..1)
+  const BAYER_8X8 = new Float32Array([
+     0, 32,  8, 40,  2, 34, 10, 42,
+    48, 16, 56, 24, 50, 18, 58, 26,
+    12, 44,  4, 36, 14, 46,  6, 38,
+    60, 28, 52, 20, 62, 30, 54, 22,
+     3, 35, 11, 43,  1, 33,  9, 41,
+    51, 19, 59, 27, 49, 17, 57, 25,
+    15, 47,  7, 39, 13, 45,  5, 37,
+    63, 31, 55, 23, 61, 29, 53, 21,
+  ]).map((v) => (v + 0.5) / 64);
+
+  class CasoonDitherSurface extends HTMLElement {
+    #controller: ManagedCanvasController | null = null;
+
+    connectedCallback() {
+      if (this.#controller) return;
+      const canvas = this.querySelector('canvas');
+      if (!canvas) return;
+
+      const pixelSize = Math.min(12, Math.max(2, Math.round(Number(this.dataset.pixelSize) || 3)));
+      const speed = Math.max(0, Number(this.dataset.speed) ?? 0.35);
+      const contrast = Math.max(0.2, Number(this.dataset.contrast) || 1.2);
+      const bias = Number(this.dataset.bias) || 0;
+      const useAccent = this.dataset.accent === 'true';
+
+      const offscreen = document.createElement('canvas');
+      const offCtx = offscreen.getContext('2d');
+      let imgData: ImageData | null = null;
+      let cols = 0;
+      let rows = 0;
+      let fgRgb: [number, number, number] = [24, 24, 27];
+
+      const syncColors = () => {
+        const computed = getComputedStyle(this);
+        const token = useAccent
+          ? computed.getPropertyValue('--casoon-accent').trim() ||
+            computed.getPropertyValue('--casoon-dither-accent').trim()
+          : computed.getPropertyValue('--casoon-dither-ink').trim() || 'currentColor';
+        fgRgb = resolveColorToRgb(this, token || '#18181b', [24, 24, 27]);
+      };
+
+      syncColors();
+
+      this.#controller = mountManagedCanvas(this, canvas, {
+        maxDpr: 1,
+        fps: 36,
+        trackPointer: true,
+        onResize: (w, h) => {
+          cols = Math.max(1, Math.ceil(w / pixelSize));
+          rows = Math.max(1, Math.ceil(h / pixelSize));
+          offscreen.width = cols;
+          offscreen.height = rows;
+          imgData = offCtx ? offCtx.createImageData(cols, rows) : null;
+          syncColors();
+        },
+        onThemeChange: syncColors,
+        onFrame: ({ ctx, width, height, time, pointer }) => {
+          if (!offCtx || !imgData) return;
+
+          const data = imgData.data;
+          const t = time * 0.001 * speed;
+          const [rCol, gCol, bCol] = fgRgb;
+
+          const pxNorm = pointer.active ? pointer.x / Math.max(1, width) : -10;
+          const pyNorm = pointer.active ? pointer.y / Math.max(1, height) : -10;
+
+          let ptr = 0;
+          for (let y = 0; y < rows; y++) {
+            const ny = y / rows;
+            const byOffset = (y & 7) << 3;
+
+            for (let x = 0; x < cols; x++) {
+              const nx = x / cols;
+
+              // Architectural Interference & Horizon Light Field
+              const wave1 = Math.sin(nx * 5.2 + t * 1.1) * Math.cos(ny * 4.1 - t * 0.8);
+              const wave2 = Math.sin((nx - ny) * 7.5 + t * 0.65) * 0.45;
+              const horizon = 1 - Math.abs(ny - 0.55) * 1.45;
+              let lum = (wave1 * 0.35 + wave2 * 0.25 + horizon * 0.55) * contrast + bias;
+
+              if (pointer.active) {
+                const dx = nx - pxNorm;
+                const dy = ny - pyNorm;
+                const d2 = dx * dx + dy * dy;
+                if (d2 < 0.08) {
+                  lum += (1 - d2 / 0.08) * 0.38;
+                }
+              }
+
+              const threshold = BAYER_8X8[byOffset + (x & 7)]!;
+              const on = lum > threshold;
+
+              data[ptr] = rCol;
+              data[ptr + 1] = gCol;
+              data[ptr + 2] = bCol;
+              data[ptr + 3] = on ? 58 : 0; // Crisp subtle editorial ink density (~23% alpha)
+              ptr += 4;
+            }
+          }
+
+          offCtx.putImageData(imgData, 0, 0);
+          ctx.clearRect(0, 0, width, height);
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(offscreen, 0, 0, cols * pixelSize, rows * pixelSize);
+        },
+      });
+    }
+
+    disconnectedCallback() {
+      this.#controller?.destroy();
+      this.#controller = null;
+    }
+  }
+
+  if (!customElements.get('casoon-dither-surface')) {
+    customElements.define('casoon-dither-surface', CasoonDitherSurface);
+  }
+</script>

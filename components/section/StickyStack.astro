@@ -1,0 +1,34 @@
+---
+export interface Props {
+  /** Top sticky anchor offset (default: "5.5rem") */
+  topOffset?: string;
+  /** Vertical peek step per stacked card (default: "1.5rem") */
+  stepOffset?: string;
+  /** Gap between cards in normal scroll flow (default: "2.5rem") */
+  gap?: string;
+  class?: string;
+}
+
+const {
+  topOffset = '5.5rem',
+  stepOffset = '1.35rem',
+  gap = '2.5rem',
+  class: className = '',
+} = Astro.props;
+---
+
+<div
+  class:list={['casoon-sticky-stack', className]}
+  style={`--stack-top:${topOffset};--stack-step:${stepOffset};--stack-gap:${gap};`}
+>
+  <slot />
+</div>
+
+<style>
+  .casoon-sticky-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stack-gap, 2.5rem);
+    position: relative;
+  }
+</style>

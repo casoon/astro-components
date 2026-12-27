@@ -2,6 +2,9 @@
 dist/
 .output/
 .astro/
+playground/dist/
+playground/.output/
+playground/.astro/
 
 # Abhängigkeiten
 node_modules/
@@ -30,4 +33,4 @@ pnpm-debug.log*
 
 # Betriebssystem
 .DS_Store
-Thumbs.db 
+Thumbs.db

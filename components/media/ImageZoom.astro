@@ -1,0 +1,323 @@
+---
+export interface Props {
+  /** Image URL if not passing a slotted <img> / Astro <Image /> */
+  src?: string;
+  /** Optional higher-resolution image URL for the zoomed dialog view */
+  zoomSrc?: string;
+  /** Accessible image alt text */
+  alt?: string;
+  /** Optional editorial figure caption shown below and inside the lightbox */
+  caption?: string;
+  /** Accessible label for the trigger button */
+  triggerLabel?: string;
+  /** Accessible label for the modal dialog */
+  dialogLabel?: string;
+  class?: string;
+}
+
+const {
+  src,
+  zoomSrc,
+  alt = '',
+  caption,
+  triggerLabel = 'Bild vergrößern',
+  dialogLabel = 'Bildansicht',
+  class: className = '',
+} = Astro.props;
+---
+
+<casoon-image-zoom class:list={['casoon-zoom', className]} data-zoom-src={zoomSrc || ''}>
+  <figure class="zoom-figure">
+    <button type="button" class="zoom-trigger" aria-label={triggerLabel}>
+      <span class="zoom-frame">
+        {Astro.slots.has('default') ? <slot /> : src && <img src={src} alt={alt} loading="lazy" decoding="async" />}
+      </span>
+      <span class="zoom-hint" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M10 2h4v4M6 14H2v-4M14 2 9.5 6.5M2 14l4.5-4.5" />
+        </svg>
+      </span>
+    </button>
+    {caption && <figcaption class="zoom-caption">{caption}</figcaption>}
+  </figure>
+
+  <dialog class="zoom-dialog" closedby="any" aria-label={dialogLabel}>
+    <div class="zoom-modal-inner">
+      <button type="button" class="zoom-close" aria-label="Ansicht schließen">
+        <span aria-hidden="true">ESC</span>
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M3.5 3.5 12.5 12.5M12.5 3.5 3.5 12.5" />
+        </svg>
+      </button>
+      <img class="zoom-dialog-img" alt={alt} />
+      {caption && <p class="zoom-dialog-caption">{caption}</p>}
+    </div>
+  </dialog>
+</casoon-image-zoom>
+
+<style>
+  .casoon-zoom {
+    display: block;
+  }
+
+  .zoom-figure {
+    margin: 0;
+  }
+
+  .zoom-trigger {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 1px solid color-mix(in oklab, currentColor 12%, transparent);
+    border-radius: 10px;
+    overflow: hidden;
+    background: color-mix(in oklab, currentColor 4%, transparent);
+    cursor: zoom-in;
+    text-align: inherit;
+  }
+
+  .zoom-trigger:focus-visible {
+    outline: 2px solid var(--casoon-accent, #c2410c);
+    outline-offset: 3px;
+  }
+
+  .zoom-frame {
+    display: block;
+    width: 100%;
+  }
+
+  .zoom-frame :global(img),
+  .zoom-frame :global(picture) {
+    display: block;
+    width: 100%;
+    height: auto;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .zoom-trigger:hover .zoom-frame :global(img) {
+      transform: scale(1.018);
+    }
+  }
+
+  .zoom-hint {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: rgba(15, 15, 17, 0.72);
+    color: #fafafa;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(6px);
+    opacity: 0.85;
+    transition: opacity 0.18s ease;
+  }
+
+  .zoom-trigger:hover .zoom-hint {
+    opacity: 1;
+  }
+
+  .zoom-caption {
+    margin-top: 0.6rem;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.75rem;
+    color: color-mix(in oklab, currentColor 66%, transparent);
+  }
+
+  .zoom-dialog {
+    max-width: min(94vw, 1280px);
+    max-height: 92svh;
+    margin: auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: #fafafa;
+    overflow: visible;
+  }
+
+  .zoom-dialog::backdrop {
+    background: rgba(10, 10, 12, 0.86);
+    backdrop-filter: blur(10px);
+  }
+
+  .zoom-modal-inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .zoom-dialog-img {
+    display: block;
+    max-width: min(92vw, 1240px);
+    max-height: 82svh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 10px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    cursor: zoom-out;
+  }
+
+  .zoom-close {
+    align-self: flex-end;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(24, 24, 27, 0.85);
+    color: #fafafa;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+  }
+
+  .zoom-close:focus-visible {
+    outline: 2px solid #fb923c;
+    outline-offset: 2px;
+  }
+
+  .zoom-dialog-caption {
+    margin: 0;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.78rem;
+    color: rgba(250, 250, 250, 0.8);
+    text-align: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(::view-transition-group(*)),
+    :global(::view-transition-old(*)),
+    :global(::view-transition-new(*)) {
+      animation: none !important;
+    }
+  }
+</style>
+
+<script>
+  let zoomSeq = 0;
+
+  class CasoonImageZoom extends HTMLElement {
+    #cleanup: (() => void) | null = null;
+
+    connectedCallback() {
+      if (this.#cleanup) return;
+
+      const trigger = this.querySelector<HTMLButtonElement>('.zoom-trigger');
+      const dialog = this.querySelector<HTMLDialogElement>('.zoom-dialog');
+      const modalImg = this.querySelector<HTMLImageElement>('.zoom-dialog-img');
+      const closeBtn = this.querySelector<HTMLButtonElement>('.zoom-close');
+      if (!trigger || !dialog || !modalImg || !closeBtn) return;
+
+      const vtName = `casoon-zoom-${++zoomSeq}`;
+      const prefersReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const canTransition = () =>
+        typeof document.startViewTransition === 'function' && !prefersReduced();
+
+      const getSourceImg = () => trigger.querySelector('img');
+
+      const openZoom = () => {
+        const srcImg = getSourceImg();
+        if (!srcImg) return;
+
+        const targetSrc = this.dataset.zoomSrc || srcImg.currentSrc || srcImg.src;
+        modalImg.src = targetSrc;
+        modalImg.alt = srcImg.alt || modalImg.alt;
+
+        if (!canTransition()) {
+          dialog.showModal();
+          closeBtn.focus();
+          return;
+        }
+
+        srcImg.style.viewTransitionName = vtName;
+        modalImg.style.viewTransitionName = '';
+
+        const transition = document.startViewTransition(() => {
+          srcImg.style.viewTransitionName = '';
+          modalImg.style.viewTransitionName = vtName;
+          dialog.showModal();
+        });
+
+        transition.finished.finally(() => {
+          modalImg.style.viewTransitionName = '';
+          closeBtn.focus();
+        });
+      };
+
+      const closeZoom = () => {
+        if (!dialog.open) return;
+        const srcImg = getSourceImg();
+
+        if (!canTransition() || !srcImg) {
+          dialog.close();
+          trigger.focus();
+          return;
+        }
+
+        modalImg.style.viewTransitionName = vtName;
+        srcImg.style.viewTransitionName = '';
+
+        const transition = document.startViewTransition(() => {
+          modalImg.style.viewTransitionName = '';
+          srcImg.style.viewTransitionName = vtName;
+          dialog.close();
+        });
+
+        transition.finished.finally(() => {
+          srcImg.style.viewTransitionName = '';
+          trigger.focus();
+        });
+      };
+
+      // Mandatory fallback for engines without <dialog closedby="any"> (e.g. Safari)
+      const onDialogClick = (event: MouseEvent) => {
+        if (event.target === modalImg) {
+          closeZoom();
+          return;
+        }
+        if (!('closedBy' in HTMLDialogElement.prototype)) {
+          if (event.target !== dialog) return;
+          const rect = dialog.getBoundingClientRect();
+          const inside =
+            rect.top <= event.clientY &&
+            event.clientY <= rect.top + rect.height &&
+            rect.left <= event.clientX &&
+            event.clientX <= rect.left + rect.width;
+          if (!inside) {
+            closeZoom();
+          }
+        }
+      };
+
+      trigger.addEventListener('click', openZoom);
+      closeBtn.addEventListener('click', closeZoom);
+      dialog.addEventListener('click', onDialogClick);
+
+      this.#cleanup = () => {
+        trigger.removeEventListener('click', openZoom);
+        closeBtn.removeEventListener('click', closeZoom);
+        dialog.removeEventListener('click', onDialogClick);
+      };
+    }
+
+    disconnectedCallback() {
+      this.#cleanup?.();
+      this.#cleanup = null;
+    }
+  }
+
+  if (!customElements.get('casoon-image-zoom')) {
+    customElements.define('casoon-image-zoom', CasoonImageZoom);
+  }
+</script>

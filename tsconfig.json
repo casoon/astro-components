@@ -1,0 +1,23 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true
+  },
+  "include": [
+    "index.ts",
+    "client/**/*.ts",
+    "components/**/*.astro",
+    "playground/src/**/*"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "playground/dist",
+    "playground/.astro"
+  ]
+}

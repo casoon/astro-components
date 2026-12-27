@@ -1,0 +1,362 @@
+---
+export interface Props {
+  /** Number of distinct murmuration flocks (default: 3) */
+  swarms?: number;
+  /** Agents per flock (default: 70) */
+  particlesPerSwarm?: number;
+  /** Base velocity multiplier (default: 1) */
+  speed?: number;
+  /** Motion trail persistence from 0 (none) to 0.92 (long) */
+  trail?: number;
+  /** Container CSS height (default: "420px") */
+  height?: string;
+  /** Show an accessible keyboard-friendly Pause/Play button (WCAG 2.2.2) */
+  showControls?: boolean;
+  class?: string;
+}
+
+const {
+  swarms = 3,
+  particlesPerSwarm = 70,
+  speed = 1,
+  trail = 0.76,
+  height = '420px',
+  showControls = false,
+  class: className = '',
+} = Astro.props;
+---
+
+<casoon-flocking-swarms
+  class:list={['casoon-flocking', className]}
+  style={`--flocking-height:${height};`}
+  data-swarms={swarms}
+  data-particles={particlesPerSwarm}
+  data-speed={speed}
+  data-trail={trail}
+>
+  <canvas aria-hidden="true"></canvas>
+  <div class="flocking-slot">
+    <slot />
+  </div>
+  {
+    showControls && (
+      <button type="button" class="flocking-toggle" data-action="toggle">
+        Pause
+      </button>
+    )
+  }
+</casoon-flocking-swarms>
+
+<style>
+  .casoon-flocking {
+    --casoon-flock-ink-light: #18181b;
+    --casoon-flock-ink-dark: #f4f4f5;
+    --casoon-flock-accent-light: #c2410c;
+    --casoon-flock-accent-dark: #fb923c;
+
+    --casoon-flock-ink: var(--casoon-flock-ink-light);
+    --casoon-flock-accent: var(--casoon-flock-accent-light);
+
+    position: relative;
+    display: block;
+    width: 100%;
+    height: var(--flocking-height, 420px);
+    overflow: hidden;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .casoon-flocking {
+      --casoon-flock-ink: var(--casoon-flock-ink-dark);
+      --casoon-flock-accent: var(--casoon-flock-accent-dark);
+    }
+  }
+
+  @supports (color: light-dark(white, black)) {
+    .casoon-flocking {
+      --casoon-flock-ink: light-dark(var(--casoon-flock-ink-light), var(--casoon-flock-ink-dark));
+      --casoon-flock-accent: light-dark(
+        var(--casoon-flock-accent-light),
+        var(--casoon-flock-accent-dark)
+      );
+    }
+  }
+
+  .casoon-flocking canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .flocking-slot {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+  }
+
+  .flocking-toggle {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 2;
+    padding: 0.3rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in oklab, currentColor 18%, transparent);
+    background: color-mix(in oklab, Canvas 82%, transparent);
+    color: inherit;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+  }
+
+  .flocking-toggle:focus-visible {
+    outline: 2px solid var(--casoon-flock-accent);
+    outline-offset: 2px;
+  }
+</style>
+
+<script>
+  import {
+    mountManagedCanvas,
+    resolveColorToRgb,
+    type ManagedCanvasController,
+  } from '../../client/canvas';
+
+  interface Agent {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    size: number;
+    opacity: number;
+    isLead: boolean;
+  }
+
+  interface Flock {
+    gx: number;
+    gy: number;
+    angle: number;
+    turnVel: number;
+    speed: number;
+    useAccent: boolean;
+    agents: Agent[];
+  }
+
+  class CasoonFlockingSwarms extends HTMLElement {
+    #controller: ManagedCanvasController | null = null;
+    #toggleCleanup: (() => void) | null = null;
+
+    connectedCallback() {
+      if (this.#controller) return;
+      const canvas = this.querySelector('canvas');
+      if (!canvas) return;
+
+      const swarmCount = Math.min(8, Math.max(1, Number(this.dataset.swarms) || 3));
+      const perSwarm = Math.min(200, Math.max(12, Number(this.dataset.particles) || 70));
+      const speedScale = Math.max(0.2, Number(this.dataset.speed) || 1);
+      const trail = Math.min(0.92, Math.max(0, Number(this.dataset.trail) ?? 0.76));
+
+      let inkRgb: [number, number, number] = [24, 24, 27];
+      let accentRgb: [number, number, number] = [194, 65, 12];
+      let flocks: Flock[] = [];
+
+      const syncColors = () => {
+        const computed = getComputedStyle(this);
+        const rawInk = computed.getPropertyValue('--casoon-flock-ink').trim() || 'currentColor';
+        const rawAccent =
+          computed.getPropertyValue('--casoon-accent').trim() ||
+          computed.getPropertyValue('--casoon-flock-accent').trim();
+        inkRgb = resolveColorToRgb(this, rawInk, [24, 24, 27]);
+        accentRgb = resolveColorToRgb(this, rawAccent || '#c2410c', [194, 65, 12]);
+      };
+
+      const initFlocks = (w: number, h: number) => {
+        flocks = [];
+        for (let s = 0; s < swarmCount; s++) {
+          const gx = w * (0.2 + ((s + 0.5) / swarmCount) * 0.6);
+          const gy = h * (0.25 + ((s * 0.37) % 0.5));
+          const angle = (s / swarmCount) * Math.PI * 2 + 0.4;
+          const agents: Agent[] = [];
+
+          for (let i = 0; i < perSwarm; i++) {
+            const isLead = i < Math.max(4, Math.round(perSwarm * 0.12));
+            const spread = isLead ? 26 : 68;
+            agents.push({
+              x: gx + (Math.random() - 0.5) * spread,
+              y: gy + (Math.random() - 0.5) * spread,
+              vx: Math.cos(angle) * speedScale,
+              vy: Math.sin(angle) * speedScale,
+              size: isLead ? 1.55 : 0.9 + Math.random() * 0.55,
+              opacity: isLead ? 0.88 : 0.32 + Math.random() * 0.42,
+              isLead,
+            });
+          }
+
+          flocks.push({
+            gx,
+            gy,
+            angle,
+            turnVel: 0,
+            speed: (1.05 + (s % 3) * 0.18) * speedScale,
+            useAccent: s === 0,
+            agents,
+          });
+        }
+      };
+
+      syncColors();
+
+      this.#controller = mountManagedCanvas(this, canvas, {
+        trackPointer: true,
+        onResize: (w, h) => {
+          syncColors();
+          if (flocks.length === 0) {
+            initFlocks(w, h);
+          }
+        },
+        onThemeChange: syncColors,
+        onFrame: ({ ctx, width, height, delta, reducedMotion, pointer }) => {
+          if (flocks.length === 0) initFlocks(width, height);
+
+          // Transparent alpha fade so any light/dark surface underneath shows cleanly
+          if (trail <= 0 || reducedMotion) {
+            ctx.clearRect(0, 0, width, height);
+          } else {
+            ctx.save();
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.fillStyle = `rgba(0, 0, 0, ${(1 - trail).toFixed(3)})`;
+            ctx.fillRect(0, 0, width, height);
+            ctx.restore();
+          }
+
+          const dt = reducedMotion ? 0 : Math.min(2, (delta || 16.67) / 16.67);
+          const margin = 48;
+
+          for (const flock of flocks) {
+            if (dt > 0) {
+              flock.turnVel += (Math.random() - 0.5) * 0.004 * dt;
+              flock.turnVel *= 0.96;
+              flock.angle += flock.turnVel * dt;
+
+              // Gentle wall avoidance torque
+              if (flock.gx < margin) flock.angle += (0 - Math.sin(flock.angle)) * 0.06;
+              if (flock.gx > width - margin) flock.angle += Math.PI * 0.04;
+              if (flock.gy < margin || flock.gy > height - margin) {
+                const centerAngle = Math.atan2(height * 0.5 - flock.gy, width * 0.5 - flock.gx);
+                const diff = Math.atan2(
+                  Math.sin(centerAngle - flock.angle),
+                  Math.cos(centerAngle - flock.angle)
+                );
+                flock.angle += diff * 0.06 * dt;
+              } else if (flock.gx < margin || flock.gx > width - margin) {
+                const centerAngle = Math.atan2(height * 0.5 - flock.gy, width * 0.5 - flock.gx);
+                const diff = Math.atan2(
+                  Math.sin(centerAngle - flock.angle),
+                  Math.cos(centerAngle - flock.angle)
+                );
+                flock.angle += diff * 0.06 * dt;
+              }
+
+              flock.gx += Math.cos(flock.angle) * flock.speed * dt;
+              flock.gy += Math.sin(flock.angle) * flock.speed * dt;
+              flock.gx = Math.max(16, Math.min(width - 16, flock.gx));
+              flock.gy = Math.max(16, Math.min(height - 16, flock.gy));
+            }
+
+            const baseRgb = flock.useAccent ? accentRgb : inkRgb;
+
+            for (let i = 0; i < flock.agents.length; i++) {
+              const a = flock.agents[i]!;
+
+              if (dt > 0) {
+                // Cohesion towards flock guide
+                const dx = flock.gx - a.x;
+                const dy = flock.gy - a.y;
+                const pull = a.isLead ? 0.018 : 0.008;
+                a.vx += dx * pull * dt;
+                a.vy += dy * pull * dt;
+
+                // Local separation (sampled window keeps complexity O(N) instead of O(N^2))
+                for (let k = 1; k <= 6; k++) {
+                  const other = flock.agents[(i + k * 7) % flock.agents.length]!;
+                  const sx = a.x - other.x;
+                  const sy = a.y - other.y;
+                  const d2 = sx * sx + sy * sy;
+                  if (d2 > 0.01 && d2 < 320) {
+                    const inv = 0.26 / Math.sqrt(d2);
+                    a.vx += sx * inv * dt;
+                    a.vy += sy * inv * dt;
+                  }
+                }
+
+                // Subtle cursor repulsion
+                if (pointer.active) {
+                  const px = a.x - pointer.x;
+                  const py = a.y - pointer.y;
+                  const pd2 = px * px + py * py;
+                  if (pd2 < 9600 && pd2 > 1) {
+                    const push = (1 - pd2 / 9600) * 0.42;
+                    const inv = push / Math.sqrt(pd2);
+                    a.vx += px * inv * dt;
+                    a.vy += py * inv * dt;
+                  }
+                }
+
+                a.vx *= 0.93;
+                a.vy *= 0.93;
+
+                const maxV = (a.isLead ? 2.4 : 2.0) * speedScale;
+                const v = Math.hypot(a.vx, a.vy);
+                if (v > maxV) {
+                  a.vx = (a.vx / v) * maxV;
+                  a.vy = (a.vy / v) * maxV;
+                }
+
+                a.x += a.vx * dt;
+                a.y += a.vy * dt;
+              }
+
+              const rgb = a.isLead && !flock.useAccent ? accentRgb : baseRgb;
+              ctx.fillStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${a.opacity.toFixed(2)})`;
+              ctx.beginPath();
+              ctx.arc(a.x, a.y, a.size, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        },
+      });
+
+      const toggleBtn = this.querySelector<HTMLButtonElement>('[data-action="toggle"]');
+      if (toggleBtn) {
+        const onClick = () => {
+          if (!this.#controller) return;
+          if (this.#controller.isPaused()) {
+            this.#controller.play();
+            toggleBtn.textContent = 'Pause';
+          } else {
+            this.#controller.pause();
+            toggleBtn.textContent = 'Play';
+          }
+        };
+        toggleBtn.addEventListener('click', onClick);
+        this.#toggleCleanup = () => toggleBtn.removeEventListener('click', onClick);
+      }
+    }
+
+    disconnectedCallback() {
+      this.#toggleCleanup?.();
+      this.#toggleCleanup = null;
+      this.#controller?.destroy();
+      this.#controller = null;
+    }
+  }
+
+  if (!customElements.get('casoon-flocking-swarms')) {
+    customElements.define('casoon-flocking-swarms', CasoonFlockingSwarms);
+  }
+</script>

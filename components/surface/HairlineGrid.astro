@@ -1,0 +1,322 @@
+---
+export interface Props {
+  /** Visual geometry of the grid */
+  variant?: 'lines' | 'crosshairs' | 'dots';
+  /** Cell size in CSS pixels (alias: gridSize) */
+  cellSize?: number;
+  /** Legacy alias for cellSize */
+  gridSize?: number;
+  /** Alpha decay per 60fps frame */
+  fadeSpeed?: number;
+  /** Number of neighboring cells energized on pointer entry (alias: maxRandomNeighbors) */
+  neighbors?: number;
+  /** Legacy alias for neighbors */
+  maxRandomNeighbors?: number;
+  /** Soft radial/edge vignette mask via CSS compositor (alias: enableGradient) */
+  vignette?: boolean;
+  /** Legacy alias for vignette */
+  enableGradient?: boolean;
+  /** Optional explicit CSS color for idle grid strokes */
+  lineColor?: string;
+  /** Legacy alias for lineColor */
+  idleStrokeColor?: string;
+  /** Optional explicit CSS color for energized cells */
+  accentColor?: string;
+  /** Legacy alias for accentColor (supports rgba(...,ALPHA) template) */
+  hoverColor?: string;
+  /** Optional z-index when positioned behind content */
+  zIndex?: number;
+  class?: string;
+}
+
+const {
+  variant = 'lines',
+  cellSize,
+  gridSize,
+  fadeSpeed = 0.024,
+  neighbors,
+  maxRandomNeighbors,
+  vignette,
+  enableGradient,
+  lineColor,
+  idleStrokeColor,
+  accentColor,
+  hoverColor,
+  zIndex,
+  class: className = '',
+} = Astro.props;
+
+const resolvedCellSize = cellSize ?? gridSize ?? 36;
+const resolvedNeighbors = neighbors ?? maxRandomNeighbors ?? 3;
+const resolvedVignette = vignette ?? enableGradient ?? true;
+const resolvedLine = lineColor ?? idleStrokeColor ?? '';
+const resolvedAccent = accentColor ?? hoverColor ?? '';
+---
+
+<casoon-hairline-grid
+  class:list={['casoon-hairline-grid', { 'has-vignette': resolvedVignette }, className]}
+  data-variant={variant}
+  data-cell-size={resolvedCellSize}
+  data-fade-speed={fadeSpeed}
+  data-neighbors={resolvedNeighbors}
+  data-line-color={resolvedLine}
+  data-accent-color={resolvedAccent}
+  style={zIndex !== undefined ? `z-index:${zIndex};` : undefined}
+  aria-hidden="true"
+>
+  <canvas></canvas>
+</casoon-hairline-grid>
+
+<style>
+  .casoon-hairline-grid {
+    --casoon-grid-line-light: rgba(18, 18, 20, 0.085);
+    --casoon-grid-line-dark: rgba(244, 244, 246, 0.095);
+    --casoon-grid-accent-light: #c2410c;
+    --casoon-grid-accent-dark: #fb923c;
+
+    --casoon-grid-line: var(--casoon-grid-line-light);
+    --casoon-grid-accent: var(--casoon-grid-accent-light);
+
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .casoon-hairline-grid {
+      --casoon-grid-line: var(--casoon-grid-line-dark);
+      --casoon-grid-accent: var(--casoon-grid-accent-dark);
+    }
+  }
+
+  @supports (color: light-dark(white, black)) {
+    .casoon-hairline-grid {
+      --casoon-grid-line: light-dark(var(--casoon-grid-line-light), var(--casoon-grid-line-dark));
+      --casoon-grid-accent: light-dark(
+        var(--casoon-grid-accent-light),
+        var(--casoon-grid-accent-dark)
+      );
+    }
+  }
+
+  .casoon-hairline-grid.has-vignette {
+    mask-image: radial-gradient(ellipse 85% 80% at 50% 50%, #000 45%, transparent 100%);
+  }
+
+  .casoon-hairline-grid canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>
+
+<script>
+  import {
+    mountManagedCanvas,
+    resolveColorToRgb,
+    type ManagedCanvasController,
+  } from '../../client/canvas';
+
+  class CasoonHairlineGrid extends HTMLElement {
+    #controller: ManagedCanvasController | null = null;
+
+    connectedCallback() {
+      if (this.#controller) return;
+      const canvas = this.querySelector('canvas');
+      if (!canvas) return;
+
+      const variant = (this.dataset.variant || 'lines') as 'lines' | 'crosshairs' | 'dots';
+      const cellSize = Math.max(12, Number(this.dataset.cellSize) || 36);
+      const fadeSpeed = Math.max(0.004, Number(this.dataset.fadeSpeed) || 0.024);
+      const maxNeighbors = Math.max(0, Number(this.dataset.neighbors) ?? 3);
+      const explicitLine = this.dataset.lineColor || '';
+      const explicitAccent = this.dataset.accentColor || '';
+
+      let cols = 0;
+      let rows = 0;
+      let lastIndex = -1;
+      const activeCells = new Map<number, number>();
+
+      let lineCss = 'rgba(128,128,128,0.1)';
+      let accentRgb: [number, number, number] = [194, 65, 12];
+      let legacyHoverTemplate = '';
+
+      const syncColors = () => {
+        const computed = getComputedStyle(this);
+        lineCss =
+          explicitLine || computed.getPropertyValue('--casoon-grid-line').trim() || lineCss;
+
+        if (explicitAccent.includes('ALPHA')) {
+          legacyHoverTemplate = explicitAccent;
+        } else {
+          legacyHoverTemplate = '';
+          const rawAccent =
+            explicitAccent ||
+            computed.getPropertyValue('--casoon-accent').trim() ||
+            computed.getPropertyValue('--casoon-grid-accent').trim();
+          accentRgb = resolveColorToRgb(this, rawAccent || '#c2410c', [194, 65, 12]);
+        }
+      };
+
+      const neighborOffsets: Array<[number, number]> = [
+        [-1, 0],
+        [1, 0],
+        [0, -1],
+        [0, 1],
+        [-1, -1],
+        [1, 1],
+        [-1, 1],
+        [1, -1],
+      ];
+
+      const energize = (col: number, row: number) => {
+        if (col < 0 || row < 0 || col >= cols || row >= rows) return;
+        const idx = row * cols + col;
+        activeCells.set(idx, 1);
+
+        if (maxNeighbors > 0) {
+          for (let i = neighborOffsets.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = neighborOffsets[i]!;
+            neighborOffsets[i] = neighborOffsets[j]!;
+            neighborOffsets[j] = tmp;
+          }
+          for (let n = 0; n < Math.min(maxNeighbors, neighborOffsets.length); n++) {
+            const [dx, dy] = neighborOffsets[n]!;
+            const nc = col + dx;
+            const nr = row + dy;
+            if (nc >= 0 && nr >= 0 && nc < cols && nr < rows) {
+              const nIdx = nr * cols + nc;
+              const prev = activeCells.get(nIdx) ?? 0;
+              activeCells.set(nIdx, Math.max(prev, 0.45 + Math.random() * 0.4));
+            }
+          }
+        }
+      };
+
+      syncColors();
+
+      this.#controller = mountManagedCanvas(this, canvas, {
+        trackPointer: true,
+        onResize: (w, h) => {
+          cols = Math.ceil(w / cellSize);
+          rows = Math.ceil(h / cellSize);
+          activeCells.clear();
+          lastIndex = -1;
+          syncColors();
+        },
+        onThemeChange: syncColors,
+        onFrame: ({ ctx, width, height, delta, reducedMotion, pointer }) => {
+          ctx.clearRect(0, 0, width, height);
+
+          if (!reducedMotion && pointer.active) {
+            const col = Math.floor(pointer.x / cellSize);
+            const row = Math.floor(pointer.y / cellSize);
+            const idx = row * cols + col;
+            if (idx !== lastIndex) {
+              energize(col, row);
+              lastIndex = idx;
+            }
+          } else if (!pointer.active) {
+            lastIndex = -1;
+          }
+
+          // 1. Single batched idle geometry pass (crisp 0.5px pixel-aligned hairlines)
+          ctx.strokeStyle = lineCss;
+          ctx.fillStyle = lineCss;
+          ctx.lineWidth = 1;
+
+          if (variant === 'lines') {
+            ctx.beginPath();
+            for (let c = 0; c <= cols; c++) {
+              const x = c * cellSize + 0.5;
+              ctx.moveTo(x, 0);
+              ctx.lineTo(x, height);
+            }
+            for (let r = 0; r <= rows; r++) {
+              const y = r * cellSize + 0.5;
+              ctx.moveTo(0, y);
+              ctx.lineTo(width, y);
+            }
+            ctx.stroke();
+          } else if (variant === 'crosshairs') {
+            const arm = 3.5;
+            ctx.beginPath();
+            for (let r = 0; r <= rows; r++) {
+              const y = r * cellSize + 0.5;
+              for (let c = 0; c <= cols; c++) {
+                const x = c * cellSize + 0.5;
+                ctx.moveTo(x - arm, y);
+                ctx.lineTo(x + arm, y);
+                ctx.moveTo(x, y - arm);
+                ctx.lineTo(x, y + arm);
+              }
+            }
+            ctx.stroke();
+          } else {
+            for (let r = 1; r < rows; r++) {
+              const y = r * cellSize;
+              for (let c = 1; c < cols; c++) {
+                const x = c * cellSize;
+                ctx.fillRect(x - 0.75, y - 0.75, 1.5, 1.5);
+              }
+            }
+          }
+
+          // 2. Sparse active cells pass
+          if (activeCells.size === 0) return;
+
+          const stepScale = delta > 0 ? delta / 16.67 : 1;
+          const decay = fadeSpeed * stepScale;
+
+          for (const [idx, alpha] of activeCells) {
+            const row = Math.floor(idx / cols);
+            const col = idx % cols;
+            const x = col * cellSize;
+            const y = row * cellSize;
+
+            const strokeColor = legacyHoverTemplate
+              ? legacyHoverTemplate.replace('ALPHA', alpha.toFixed(2))
+              : `rgba(${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}, ${(alpha * 0.72).toFixed(3)})`;
+            const fillColor = `rgba(${accentRgb[0]}, ${accentRgb[1]}, ${accentRgb[2]}, ${(alpha * 0.08).toFixed(3)})`;
+
+            if (variant === 'dots') {
+              ctx.fillStyle = strokeColor;
+              ctx.beginPath();
+              ctx.arc(x, y, 1.5 + alpha * 1.5, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              if (!legacyHoverTemplate) {
+                ctx.fillStyle = fillColor;
+                ctx.fillRect(x + 0.5, y + 0.5, cellSize, cellSize);
+              }
+              ctx.strokeStyle = strokeColor;
+              ctx.lineWidth = 1;
+              ctx.strokeRect(x + 0.5, y + 0.5, cellSize, cellSize);
+            }
+
+            const next = alpha - decay;
+            if (next <= 0.01 || reducedMotion) {
+              activeCells.delete(idx);
+            } else {
+              activeCells.set(idx, next);
+            }
+          }
+        },
+      });
+    }
+
+    disconnectedCallback() {
+      this.#controller?.destroy();
+      this.#controller = null;
+    }
+  }
+
+  if (!customElements.get('casoon-hairline-grid')) {
+    customElements.define('casoon-hairline-grid', CasoonHairlineGrid);
+  }
+</script>

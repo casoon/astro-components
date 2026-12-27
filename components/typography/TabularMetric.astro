@@ -1,0 +1,175 @@
+---
+export interface Props {
+  /** Target numeric value (rendered at build time for SEO and no-JS resilience) */
+  value: number;
+  /** Primary metric caption */
+  label: string;
+  /** Optional prefix (e.g. "€", "+", "<") */
+  prefix?: string;
+  /** Optional unit or suffix (e.g. "ms", "%", "KB") */
+  suffix?: string;
+  /** Fixed decimal places (default: 0) */
+  decimals?: number;
+  /** Number formatting locale (default: "de-DE") */
+  locale?: string;
+  /** Optional footnote or delta annotation */
+  meta?: string;
+  /** Smoothly count up on first viewport entry when motion is allowed */
+  animate?: boolean;
+  class?: string;
+}
+
+const {
+  value,
+  label,
+  prefix = '',
+  suffix = '',
+  decimals = 0,
+  locale = 'de-DE',
+  meta,
+  animate = true,
+  class: className = '',
+} = Astro.props;
+
+const formatted = new Intl.NumberFormat(locale, {
+  minimumFractionDigits: decimals,
+  maximumFractionDigits: decimals,
+}).format(value);
+---
+
+<casoon-tabular-metric
+  class:list={['casoon-metric', className]}
+  data-value={value}
+  data-decimals={decimals}
+  data-locale={locale}
+  data-animate={animate ? 'true' : 'false'}
+>
+  <div class="metric-rule" aria-hidden="true"></div>
+  <p class="metric-label">{label}</p>
+  <p class="metric-figure">
+    {prefix && <span class="metric-affix">{prefix}</span>}
+    <span class="metric-number">{formatted}</span>
+    {suffix && <span class="metric-unit">{suffix}</span>}
+  </p>
+  {meta && <p class="metric-meta">{meta}</p>}
+</casoon-tabular-metric>
+
+<style>
+  .casoon-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding-top: 0.85rem;
+  }
+
+  .metric-rule {
+    width: 100%;
+    height: 1px;
+    background: color-mix(in oklab, currentColor 16%, transparent);
+    margin-bottom: 0.35rem;
+  }
+
+  .metric-label {
+    margin: 0;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: color-mix(in oklab, currentColor 62%, transparent);
+  }
+
+  .metric-figure {
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 0.18em;
+    font-size: clamp(2rem, 3.6vw, 3.1rem);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .metric-affix,
+  .metric-unit {
+    font-size: 0.58em;
+    font-weight: 500;
+    color: color-mix(in oklab, currentColor 68%, transparent);
+  }
+
+  .metric-meta {
+    margin: 0.15rem 0 0;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    color: color-mix(in oklab, currentColor 60%, transparent);
+  }
+</style>
+
+<script>
+  class CasoonTabularMetric extends HTMLElement {
+    #observer: IntersectionObserver | null = null;
+    #rafId: number | null = null;
+
+    connectedCallback() {
+      if (this.dataset.animate !== 'true') return;
+      if (this.dataset.played === 'true') return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      const numEl = this.querySelector<HTMLElement>('.metric-number');
+      if (!numEl) return;
+
+      const target = Number(this.dataset.value ?? 0);
+      const decimals = Number(this.dataset.decimals ?? 0);
+      const locale = this.dataset.locale || 'de-DE';
+      const formatter = new Intl.NumberFormat(locale, {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      });
+
+      this.#observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            this.#observer?.disconnect();
+            this.#observer = null;
+            this.dataset.played = 'true';
+
+            const duration = 900;
+            const start = performance.now();
+
+            const step = (now: number) => {
+              const t = Math.min(1, (now - start) / duration);
+              const eased = 1 - Math.pow(1 - t, 4); // quartic ease-out
+              numEl.textContent = formatter.format(target * eased);
+              if (t < 1) {
+                this.#rafId = requestAnimationFrame(step);
+              } else {
+                numEl.textContent = formatter.format(target);
+                this.#rafId = null;
+              }
+            };
+
+            this.#rafId = requestAnimationFrame(step);
+            break;
+          }
+        },
+        { threshold: 0.25 }
+      );
+
+      this.#observer.observe(this);
+    }
+
+    disconnectedCallback() {
+      this.#observer?.disconnect();
+      this.#observer = null;
+      if (this.#rafId !== null) {
+        cancelAnimationFrame(this.#rafId);
+        this.#rafId = null;
+      }
+    }
+  }
+
+  if (!customElements.get('casoon-tabular-metric')) {
+    customElements.define('casoon-tabular-metric', CasoonTabularMetric);
+  }
+</script>
