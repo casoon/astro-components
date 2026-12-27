@@ -1,0 +1,343 @@
+---
+export interface Props {
+  /** Image URL if not passing a slotted <img> / Astro <Image /> */
+  src?: string;
+  /** Optional higher-resolution image URL used inside the magnification lens */
+  zoomSrc?: string;
+  /** Accessible image alt text */
+  alt?: string;
+  /** Optical magnification factor (default: 2.5) */
+  zoom?: number;
+  /** Diameter of the inspection lens in CSS pixels (default: 168) */
+  lensSize?: number;
+  /** Lens geometry */
+  shape?: 'circle' | 'square';
+  /** Optional caption below the frame */
+  caption?: string;
+  class?: string;
+}
+
+const {
+  src,
+  zoomSrc,
+  alt = '',
+  zoom = 2.5,
+  lensSize = 168,
+  shape = 'circle',
+  caption,
+  class: className = '',
+} = Astro.props;
+---
+
+<casoon-detail-loupe
+  class:list={['casoon-loupe', `is-${shape}`, className]}
+  data-zoom={zoom}
+  data-zoom-src={zoomSrc || ''}
+  style={`--loupe-size:${lensSize}px;--loupe-zoom:${zoom};`}
+>
+  <figure class="loupe-figure">
+    <div
+      class="loupe-stage"
+      tabindex="0"
+      role="group"
+      aria-label={alt ? `${alt} — Detail-Lupe (Pfeiltasten zum Bewegen)` : 'Detail-Lupe (Pfeiltasten zum Bewegen)'}
+    >
+      <div class="loupe-source">
+        {Astro.slots.has('default') ? <slot /> : src && <img src={src} alt={alt} loading="lazy" decoding="async" />}
+      </div>
+
+      <div class="loupe-glass" aria-hidden="true">
+        <div class="loupe-crosshair"></div>
+        <span class="loupe-hud">{zoom.toFixed(1)}×</span>
+      </div>
+
+      <span class="loupe-badge" aria-hidden="true">{zoom.toFixed(1)}× LUPE</span>
+    </div>
+    {caption && <figcaption class="loupe-caption">{caption}</figcaption>}
+  </figure>
+</casoon-detail-loupe>
+
+<style>
+  .casoon-loupe {
+    display: block;
+  }
+
+  .loupe-figure {
+    margin: 0;
+  }
+
+  .loupe-stage {
+    position: relative;
+    overflow: hidden;
+    border-radius: 10px;
+    border: 1px solid color-mix(in oklab, currentColor 13%, transparent);
+    background: color-mix(in oklab, currentColor 4%, transparent);
+    cursor: crosshair;
+    user-select: none;
+    touch-action: none;
+  }
+
+  .loupe-stage:focus-visible {
+    outline: 2px solid var(--casoon-accent, #c2410c);
+    outline-offset: 3px;
+  }
+
+  .loupe-source :global(img),
+  .loupe-source :global(picture) {
+    display: block;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+  }
+
+  .loupe-glass {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--loupe-size, 168px);
+    height: var(--loupe-size, 168px);
+    border-radius: 999px;
+    border: 1.5px solid rgba(255, 255, 255, 0.88);
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.35),
+      0 18px 40px rgba(0, 0, 0, 0.38);
+    background-repeat: no-repeat;
+    background-color: #111113;
+    pointer-events: none;
+    opacity: 0;
+    scale: 0.88;
+    translate: calc(var(--lx, 0px) - 50%) calc(var(--ly, 0px) - 50%);
+    transition:
+      opacity 0.18s ease,
+      scale 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 3;
+  }
+
+  .casoon-loupe.is-square .loupe-glass {
+    border-radius: 12px;
+  }
+
+  .casoon-loupe.is-active .loupe-glass {
+    opacity: 1;
+    scale: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .loupe-glass {
+      transition: opacity 0.12s ease;
+      scale: 1;
+    }
+  }
+
+  .loupe-crosshair {
+    position: absolute;
+    inset: 0;
+  }
+
+  .loupe-crosshair::before,
+  .loupe-crosshair::after {
+    content: '';
+    position: absolute;
+    background: rgba(255, 255, 255, 0.32);
+  }
+
+  .loupe-crosshair::before {
+    left: 50%;
+    top: 38%;
+    bottom: 38%;
+    width: 1px;
+    transform: translateX(-0.5px);
+  }
+
+  .loupe-crosshair::after {
+    top: 50%;
+    left: 38%;
+    right: 38%;
+    height: 1px;
+    transform: translateY(-0.5px);
+  }
+
+  .loupe-hud {
+    position: absolute;
+    bottom: 0.45rem;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0.12rem 0.4rem;
+    border-radius: 4px;
+    background: rgba(12, 12, 14, 0.78);
+    color: #fafafa;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.62rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  .loupe-badge {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 2;
+    padding: 0.24rem 0.52rem;
+    border-radius: 4px;
+    background: rgba(15, 15, 17, 0.7);
+    color: rgba(250, 250, 250, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(6px);
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    pointer-events: none;
+    transition: opacity 0.16s ease;
+  }
+
+  .casoon-loupe.is-active .loupe-badge {
+    opacity: 0;
+  }
+
+  .loupe-caption {
+    margin-top: 0.6rem;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.75rem;
+    color: color-mix(in oklab, currentColor 66%, transparent);
+  }
+</style>
+
+<script>
+  class CasoonDetailLoupe extends HTMLElement {
+    #cleanup: (() => void) | null = null;
+
+    connectedCallback() {
+      if (this.#cleanup) return;
+
+      const stage = this.querySelector<HTMLElement>('.loupe-stage');
+      const glass = this.querySelector<HTMLElement>('.loupe-glass');
+      const hud = this.querySelector<HTMLElement>('.loupe-hud');
+      if (!stage || !glass) return;
+
+      const zoom = Math.max(1.2, Number(this.dataset.zoom) || 2.5);
+      let normX = 0.5;
+      let normY = 0.5;
+      let bgReady = false;
+
+      const syncSource = () => {
+        const img = stage.querySelector('img');
+        if (!img) return;
+        const url = this.dataset.zoomSrc || img.currentSrc || img.src;
+        if (url) {
+          glass.style.backgroundImage = `url("${url}")`;
+          bgReady = true;
+        }
+      };
+
+      const placeLens = (nx: number, ny: number) => {
+        if (!bgReady) syncSource();
+        normX = Math.min(1, Math.max(0, nx));
+        normY = Math.min(1, Math.max(0, ny));
+
+        const rect = stage.getBoundingClientRect();
+        const glassRect = glass.getBoundingClientRect();
+        const lensW = glassRect.width || 168;
+        const lensH = glassRect.height || 168;
+
+        const px = normX * rect.width;
+        const py = normY * rect.height;
+
+        this.style.setProperty('--lx', `${px.toFixed(1)}px`);
+        this.style.setProperty('--ly', `${py.toFixed(1)}px`);
+
+        glass.style.backgroundSize = `${(rect.width * zoom).toFixed(1)}px ${(rect.height * zoom).toFixed(1)}px`;
+        const bgX = lensW * 0.5 - px * zoom;
+        const bgY = lensH * 0.5 - py * zoom;
+        glass.style.backgroundPosition = `${bgX.toFixed(1)}px ${bgY.toFixed(1)}px`;
+
+        if (hud) {
+          hud.textContent = `${zoom.toFixed(1)}× · ${Math.round(normX * 100)}% ${Math.round(normY * 100)}%`;
+        }
+      };
+
+      const onPointerEnter = (e: PointerEvent) => {
+        syncSource();
+        const rect = stage.getBoundingClientRect();
+        placeLens((e.clientX - rect.left) / Math.max(1, rect.width), (e.clientY - rect.top) / Math.max(1, rect.height));
+        this.classList.add('is-active');
+      };
+
+      const onPointerMove = (e: PointerEvent) => {
+        if (!this.classList.contains('is-active') && e.pointerType !== 'mouse') return;
+        const rect = stage.getBoundingClientRect();
+        placeLens((e.clientX - rect.left) / Math.max(1, rect.width), (e.clientY - rect.top) / Math.max(1, rect.height));
+        this.classList.add('is-active');
+      };
+
+      const onPointerDown = (e: PointerEvent) => {
+        stage.setPointerCapture?.(e.pointerId);
+        onPointerEnter(e);
+      };
+
+      const onPointerLeave = () => {
+        if (document.activeElement !== stage) {
+          this.classList.remove('is-active');
+        }
+      };
+
+      const onFocus = () => {
+        syncSource();
+        placeLens(normX, normY);
+        this.classList.add('is-active');
+      };
+
+      const onBlur = () => {
+        this.classList.remove('is-active');
+      };
+
+      const onKeyDown = (e: KeyboardEvent) => {
+        const step = e.shiftKey ? 0.12 : 0.04;
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          placeLens(normX - step, normY);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          placeLens(normX + step, normY);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          placeLens(normX, normY - step);
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          placeLens(normX, normY + step);
+        } else if (e.key === 'Escape') {
+          this.classList.remove('is-active');
+        }
+      };
+
+      stage.addEventListener('pointerenter', onPointerEnter);
+      stage.addEventListener('pointermove', onPointerMove);
+      stage.addEventListener('pointerdown', onPointerDown);
+      stage.addEventListener('pointerleave', onPointerLeave);
+      stage.addEventListener('pointerup', onPointerLeave);
+      stage.addEventListener('focus', onFocus);
+      stage.addEventListener('blur', onBlur);
+      stage.addEventListener('keydown', onKeyDown);
+
+      this.#cleanup = () => {
+        stage.removeEventListener('pointerenter', onPointerEnter);
+        stage.removeEventListener('pointermove', onPointerMove);
+        stage.removeEventListener('pointerdown', onPointerDown);
+        stage.removeEventListener('pointerleave', onPointerLeave);
+        stage.removeEventListener('pointerup', onPointerLeave);
+        stage.removeEventListener('focus', onFocus);
+        stage.removeEventListener('blur', onBlur);
+        stage.removeEventListener('keydown', onKeyDown);
+      };
+    }
+
+    disconnectedCallback() {
+      this.#cleanup?.();
+      this.#cleanup = null;
+    }
+  }
+
+  if (!customElements.get('casoon-detail-loupe')) {
+    customElements.define('casoon-detail-loupe', CasoonDetailLoupe);
+  }
+</script>

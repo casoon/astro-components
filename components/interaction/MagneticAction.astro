@@ -1,0 +1,103 @@
+---
+export interface Props {
+  /** Displacement ratio relative to pointer offset from center (default: 0.26) */
+  strength?: number;
+  /** Maximum displacement in CSS pixels (default: 14) */
+  maxShift?: number;
+  class?: string;
+}
+
+const {
+  strength = 0.26,
+  maxShift = 14,
+  class: className = '',
+} = Astro.props;
+---
+
+<casoon-magnetic-action
+  class:list={['casoon-magnetic', className]}
+  data-strength={strength}
+  data-max-shift={maxShift}
+>
+  <span class="magnetic-inner">
+    <slot />
+  </span>
+</casoon-magnetic-action>
+
+<style>
+  .casoon-magnetic {
+    display: inline-block;
+  }
+
+  .magnetic-inner {
+    display: inline-block;
+    translate: var(--mx, 0px) var(--my, 0px);
+    transition: translate 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: translate;
+  }
+
+  .casoon-magnetic.is-tracking .magnetic-inner {
+    transition: translate 0.09s linear;
+  }
+
+  @media (prefers-reduced-motion: reduce), (hover: none) {
+    .magnetic-inner {
+      translate: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+
+<script>
+  class CasoonMagneticAction extends HTMLElement {
+    #cleanup: (() => void) | null = null;
+
+    connectedCallback() {
+      if (this.#cleanup) return;
+      if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      const strength = Math.max(0.05, Number(this.dataset.strength) || 0.26);
+      const maxShift = Math.max(2, Number(this.dataset.maxShift) || 14);
+
+      const clamp = (v: number) => Math.min(maxShift, Math.max(-maxShift, v));
+
+      const onMove = (e: PointerEvent) => {
+        const rect = this.getBoundingClientRect();
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.5;
+        const dx = clamp((e.clientX - cx) * strength);
+        const dy = clamp((e.clientY - cy) * strength);
+
+        this.classList.add('is-tracking');
+        this.style.setProperty('--mx', `${dx.toFixed(2)}px`);
+        this.style.setProperty('--my', `${dy.toFixed(2)}px`);
+      };
+
+      const onLeave = () => {
+        this.classList.remove('is-tracking');
+        this.style.setProperty('--mx', '0px');
+        this.style.setProperty('--my', '0px');
+      };
+
+      this.addEventListener('pointermove', onMove);
+      this.addEventListener('pointerleave', onLeave);
+      this.addEventListener('blur', onLeave, true);
+
+      this.#cleanup = () => {
+        this.removeEventListener('pointermove', onMove);
+        this.removeEventListener('pointerleave', onLeave);
+        this.removeEventListener('blur', onLeave, true);
+      };
+    }
+
+    disconnectedCallback() {
+      this.#cleanup?.();
+      this.#cleanup = null;
+    }
+  }
+
+  if (!customElements.get('casoon-magnetic-action')) {
+    customElements.define('casoon-magnetic-action', CasoonMagneticAction);
+  }
+</script>

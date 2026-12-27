@@ -1,0 +1,307 @@
+---
+export interface Props {
+  /** Source code string rendered with build-time tabular line numbers */
+  code: string;
+  /** Optional filename or specification header (e.g. "src/pages/index.astro") */
+  title?: string;
+  /** Short language badge (e.g. "astro", "bash", "css") */
+  lang?: string;
+  /** Show tabular line numbers (default: true) */
+  lineNumbers?: boolean;
+  /** Accessible label for the copy button */
+  copyLabel?: string;
+  class?: string;
+}
+
+const {
+  code,
+  title,
+  lang = 'astro',
+  lineNumbers = true,
+  copyLabel,
+  class: className = '',
+} = Astro.props;
+
+const trimmed = code.replace(/^\n+|\s+$/g, '');
+const lines = trimmed.split('\n');
+const snippetId = `casoon-code-${Math.random().toString(36).slice(2, 10)}`;
+const resolvedCopyLabel = copyLabel ?? (title ? `${title} Code kopieren` : `${lang.toUpperCase()} Code kopieren`);
+const invokerAttrs = { command: '--copy', commandfor: snippetId } as Record<string, string>;
+---
+
+<casoon-code-frame class:list={['casoon-code', className]}>
+  <div class="code-header">
+    <div class="code-meta">
+      {title ? <span class="code-title">{title}</span> : <span class="code-lang">{lang}</span>}
+      {title && lang && <span class="code-lang">{lang}</span>}
+    </div>
+
+    <span class="code-copy-wrap">
+      <button
+        type="button"
+        class="code-copy-btn"
+        aria-label={resolvedCopyLabel}
+        {...invokerAttrs}
+      >
+        <svg class="icon-copy" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+          <path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" />
+        </svg>
+        <svg class="icon-check" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M3 8.5 6.5 12 13 4.5" />
+        </svg>
+      </button>
+      <span class="code-copy-tip" role="status"></span>
+    </span>
+  </div>
+
+  <div class="code-scroll">
+    {
+      lineNumbers && (
+        <div class="code-gutter" aria-hidden="true">
+          {lines.map((_, idx) => <span>{String(idx + 1).padStart(2, '0')}</span>)}
+        </div>
+      )
+    }
+    <pre class="code-pre"><code id={snippetId}>{trimmed}</code></pre>
+  </div>
+</casoon-code-frame>
+
+<style>
+  .casoon-code {
+    --code-bg-light: #faf9f5;
+    --code-bg-dark: #121215;
+    --code-bg: var(--code-bg-light);
+
+    display: block;
+    border-radius: 10px;
+    border: 1px solid color-mix(in oklab, currentColor 13%, transparent);
+    background: var(--code-bg);
+    overflow: hidden;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .casoon-code {
+      --code-bg: var(--code-bg-dark);
+    }
+  }
+
+  @supports (color: light-dark(white, black)) {
+    .casoon-code {
+      --code-bg: light-dark(var(--code-bg-light), var(--code-bg-dark));
+    }
+  }
+
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.55rem 0.85rem;
+    border-bottom: 1px solid color-mix(in oklab, currentColor 10%, transparent);
+    background: color-mix(in oklab, currentColor 3%, transparent);
+  }
+
+  .code-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.73rem;
+  }
+
+  .code-title {
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .code-lang {
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    background: color-mix(in oklab, currentColor 8%, transparent);
+    color: color-mix(in oklab, currentColor 65%, transparent);
+    font-size: 0.66rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .code-copy-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex: none;
+  }
+
+  .code-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 28px;
+    min-block-size: 28px;
+    padding: 0.25rem;
+    border-radius: 6px;
+    border: 1px solid color-mix(in oklab, currentColor 15%, transparent);
+    background: var(--code-bg);
+    color: inherit;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .code-copy-btn:hover {
+    background: color-mix(in oklab, currentColor 7%, transparent);
+  }
+
+  .code-copy-btn:focus-visible {
+    outline: 2px solid var(--casoon-accent, #c2410c);
+    outline-offset: 2px;
+  }
+
+  .code-copy-btn .icon-check {
+    display: none;
+    color: var(--casoon-accent, #c2410c);
+  }
+
+  .code-copy-btn[data-copied] .icon-copy {
+    display: none;
+  }
+
+  .code-copy-btn[data-copied] .icon-check {
+    display: block;
+  }
+
+  /* Visible & live-region status kept in accessibility tree via opacity */
+  .code-copy-tip {
+    order: -1;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    color: var(--casoon-accent, #c2410c);
+    opacity: 0;
+    transition: opacity 0.16s ease;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .code-copy-btn[data-copied] + .code-copy-tip,
+  .code-copy-btn[data-failed] + .code-copy-tip {
+    opacity: 1;
+  }
+
+  .code-scroll {
+    display: flex;
+    overflow-x: auto;
+    padding: 0.9rem 1rem;
+    gap: 1rem;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.8rem;
+    line-height: 1.65;
+  }
+
+  .code-gutter {
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in oklab, currentColor 36%, transparent);
+  }
+
+  .code-pre {
+    margin: 0;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .code-pre code {
+    font-family: inherit;
+    white-space: pre;
+  }
+</style>
+
+<script>
+  const feedbackTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+  let lastAnnouncement = '';
+  let globalCopyBound = false;
+
+  function reportCopy(button: HTMLElement, ok: boolean) {
+    const tip = button.nextElementSibling as HTMLElement | null;
+    const existing = feedbackTimers.get(button);
+    if (existing) clearTimeout(existing);
+
+    button.removeAttribute('data-copied');
+    button.removeAttribute('data-failed');
+
+    let msg = ok ? 'Kopiert' : 'Fehler';
+    if (msg === lastAnnouncement) msg += '\u00A0';
+    lastAnnouncement = msg;
+
+    if (tip) tip.textContent = '';
+    button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+    if (tip) {
+      requestAnimationFrame(() => {
+        tip.textContent = msg;
+      });
+    }
+
+    feedbackTimers.set(
+      button,
+      setTimeout(() => {
+        button.removeAttribute('data-copied');
+        button.removeAttribute('data-failed');
+        if (tip) tip.textContent = '';
+      }, 2000)
+    );
+  }
+
+  async function executeCopy(button: HTMLElement, target: HTMLElement) {
+    const text = target.innerText.trim();
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      reportCopy(button, true);
+    } catch {
+      reportCopy(button, false);
+    }
+  }
+
+  function bindGlobalCopyOnce() {
+    if (globalCopyBound) return;
+    globalCopyBound = true;
+
+    if ('CommandEvent' in window) {
+      document.addEventListener(
+        'command',
+        (event: Event) => {
+          const cmdEvent = event as Event & { command?: string; source?: HTMLElement };
+          if (cmdEvent.command === '--copy' && cmdEvent.source && event.target instanceof HTMLElement) {
+            executeCopy(cmdEvent.source, event.target);
+          }
+        },
+        true
+      );
+    } else {
+      document.addEventListener('click', (event: MouseEvent) => {
+        if (event.defaultPrevented || !(event.target instanceof Element)) return;
+        const button = event.target.closest<HTMLButtonElement>('button[command="--copy"]');
+        if (!button) return;
+        const targetId = button.getAttribute('commandfor');
+        const target = targetId ? document.getElementById(targetId) : null;
+        if (target) executeCopy(button, target);
+      });
+    }
+  }
+
+  class CasoonCodeFrame extends HTMLElement {
+    connectedCallback() {
+      bindGlobalCopyOnce();
+    }
+  }
+
+  if (!customElements.get('casoon-code-frame')) {
+    customElements.define('casoon-code-frame', CasoonCodeFrame);
+  }
+</script>

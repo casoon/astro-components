@@ -5,7 +5,8 @@ Präzise, leichtgewichtige **Editorial-, Media- und Surface-Komponenten für Ast
 Statt generischer Glow-Effekte oder schwerer JS-Animationsbibliotheken setzt `@casoon/astro-components` konsequent auf moderne Browser-Standards:
 - **CSS Scroll-Driven Animations** (`animation-timeline: scroll()` / `view()`) auf dem Compositor-Thread
 - **Native Custom Elements** (mehrfach pro Seite nutzbar, keine ID-Kollisionen, kompatibel mit Astros `<ClientRouter />`)
-- **Build-Time-Typografie** über `Intl.Segmenter` im Astro-Frontmatter (0 Byte Layout-Shift)
+- **Build-Time-Typografie & Code-Gutter** über `Intl.Segmenter` im Astro-Frontmatter (0 Byte Layout-Shift)
+- **Optische Media-Tools & 1-Bit Bill-Atkinson-Dithering** (`ImageDither`, `DetailLoupe`, `BeforeAfter`, `ImageZoom`)
 - **Retina-kalibrierte Canvas-Surfaces** (`devicePixelRatio`, `ResizeObserver`, automatisches Pausieren außerhalb des Viewports via `IntersectionObserver` und volle `prefers-reduced-motion`-Unterstützung)
 - **Adaptives Light/Dark-Theming** via `light-dark()`, `currentColor` und `--casoon-accent`
 
@@ -19,21 +20,26 @@ pnpm add @casoon/astro-components
 
 Unterstützt **Astro 5, 6 und 7**.
 
-## Komponenten-Übersicht
+## Alle 15 Komponenten
 
 | Kategorie | Komponente | Beschreibung |
 | :--- | :--- | :--- |
 | **Surfaces** | `HairlineGrid` | Interaktives 0.5px-Retina-Linien-, Fadenkreuz- oder Punktraster |
 | **Surfaces** | `TopoContours` | Kartografische Echtzeit-Höhenlinien (Marching Squares) |
-| **Surfaces** | `DitherSurface` | 8×8 Bayer Ordered Dithering im 1-Bit-/Print-Stil |
+| **Surfaces** | `DitherSurface` | Prozedurales 8×8 Bayer Ordered Dithering im 1-Bit-/Print-Stil |
 | **Surfaces** | `FlockingSwarms` | Transparenter Schwarm-/Murmuration-Hintergrund inkl. optionaler WCAG-Pause |
 | **Media** | `BeforeAfter` | Verzögerungsfreier Vorher/Nachher-Vergleich mit `<Picture>`-Slots & Tastatur-Support |
 | **Media** | `ImageZoom` | Bild-Lightbox auf Basis von `<dialog closedby="any">` & View Transitions API |
+| **Media** | `DetailLoupe` | Optische Präzisions-Lupe mit Fadenkreuz-HUD & Pfeiltasten-Steuerung |
+| **Media** | `ImageDither` | Echtes 1-Bit Bill-Atkinson- & Bayer-Dithering für Fotos (adaptiv für Light/Dark) |
 | **Sections** | `ScrollMaskHero` | Scroll-gekoppelte Hero-Blende (`view-timeline`) mit Media- & Content-Slots |
 | **Sections** | `StickyStack` / `StickyStackItem` | Gestapelte Editorial-Kapitelkarten mit Tabular-Index |
+| **Sections** | `HorizontalReel` | Horizontale Scroll-Snap-Galerie mit nativer CSS-Scroll-Fade-Maske & Live-Zähler |
 | **Typography** | `StaggerText` | Build-Time Wort-/Zeichen-Splitting (`Intl.Segmenter`) mit Baseline-Masken-Reveal |
 | **Typography** | `TabularMetric` | Schweizer Kennzahlen-Anzeige (`tabular-nums`) mit sanftem Viewport-Count-Up |
-| **Navigation** | `ReadingRuler` | Minimalistischer Scroll-Fortschritts-Maßstab am Viewport-Rand |
+| **Navigation** | `ReadingRuler` | Kalibrierter Scroll-Fortschritts-Maßstab am Viewport-Rand |
+| **Interaction** | `MagneticAction` | Gedämpfte physische Cursor-Anziehung für primäre Buttons & Links |
+| **Editorial** | `CodeFrame` | Technischer Code-Block mit Tabular-Zeilennummern & Invoker-Copy-Button |
 
 > **Abwärtskompatibilität zu v0.3:** `CanvasGrid`, `BeforeAfterSlider`, `HeroSection` und `FlockingPixelSwarms` werden weiterhin als kompatible Aliase exportiert.
 
@@ -46,7 +52,7 @@ import {
   HairlineGrid,
   StaggerText,
   BeforeAfter,
-  ImageZoom,
+  ImageDither,
 } from '@casoon/astro-components';
 import { Image } from 'astro:assets';
 import draftImg from '../assets/draft.jpg';
@@ -64,6 +70,8 @@ import finalImg from '../assets/final.jpg';
   <Image slot="before" src={draftImg} alt="Entwurf" />
   <Image slot="after" src={finalImg} alt="Final" />
 </BeforeAfter>
+
+<ImageDither src="/portrait.jpg" algorithm="atkinson" revealOnHover={true} />
 ```
 
 Alle Props und Beispiele findest du in [docs/COMPONENTS.md](docs/COMPONENTS.md).
@@ -79,15 +87,14 @@ Alle Komponenten passen sich automatisch an `color-scheme: light dark` an. Über
 }
 ```
 
-## Lokale Entwicklung & Playground
-
-Das Repository enthält unter `playground/` eine vollständige Specimen- & Demo-Seite:
+## Lokale Entwicklung, Tests & Playground
 
 ```bash
 npm install
-npm run dev     # Startet den interaktiven Astro-Playground
+npm run dev     # Startet Specimen & API-Doku unter localhost:4321
 npm run check   # Führt astro check für Library + Playground aus
-npm run build   # Prüft Typen und baut den Playground
+npm test        # Prüft Package-Exports, SSR-Build & Komponenten-Verträge
+npm run build   # Vollständiger Typecheck + statischer Build des Playgrounds
 ```
 
 ## Lizenz

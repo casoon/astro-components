@@ -1,0 +1,262 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { StaggerText, CodeFrame } from '@casoon/astro-components';
+
+const groups = [
+  {
+    category: '01 / Surfaces (Retina Canvas)',
+    items: [
+      {
+        name: 'HairlineGrid',
+        summary: 'Gebatchtes 0.5px-Retina-Raster (lines, crosshairs, dots) mit CSS-Vignette und Nachbarschafts-Impuls.',
+        props: 'variant="lines" | cellSize={36} | fadeSpeed={0.024} | neighbors={3} | vignette={true}',
+        snippet: `<div style="position: relative; height: 360px;">\n  <HairlineGrid variant="crosshairs" cellSize={40} />\n</div>`,
+      },
+      {
+        name: 'TopoContours',
+        summary: 'Kartografische Echtzeit-Höhenlinien über Marching-Squares-Isolinien mit Zähllinien-Akzent.',
+        props: 'levels={9} | resolution={14} | speed={0.16} | scale={0.0045} | accentEvery={4}',
+        snippet: `<TopoContours levels={10} accentEvery={4} height="360px" />`,
+      },
+      {
+        name: 'DitherSurface',
+        summary: 'Prozedurales Lichtfeld, quantisiert über eine 8×8-Bayer-Matrix im 1-Bit-Print-Stil.',
+        props: 'pixelSize={3} | speed={0.35} | contrast={1.2} | bias={-0.08} | accent={false}',
+        snippet: `<DitherSurface pixelSize={3} accent={true} height="320px" />`,
+      },
+      {
+        name: 'FlockingSwarms',
+        summary: 'Transparenter Murmuration-Schwarm für helle und dunkle Flächen inkl. optionalem WCAG-Pause-Button.',
+        props: 'swarms={3} | particlesPerSwarm={70} | speed={1} | trail={0.76} | showControls={true}',
+        snippet: `<FlockingSwarms height="400px" showControls={true} />`,
+      },
+    ],
+  },
+  {
+    category: '02 / Media & Optische Inspektion',
+    items: [
+      {
+        name: 'BeforeAfter',
+        summary: '0ms-Drag-Vergleichsregler über nativen <input type="range"> mit Slots für Astros <Image /> / <Picture />.',
+        props: 'before | after | altBefore | altAfter | initial={50} | orientation="horizontal" | aspectRatio',
+        snippet: `<BeforeAfter altBefore="RAW" altAfter="Grade" aspectRatio="16 / 10">\n  <Image slot="before" src={rawImg} alt="RAW" />\n  <Image slot="after" src={gradedImg} alt="Grade" />\n</BeforeAfter>`,
+      },
+      {
+        name: 'ImageZoom',
+        summary: 'Editorial-Lightbox über natives <dialog closedby="any"> und View-Transition-Morphing.',
+        props: 'src | zoomSrc | alt | caption | triggerLabel | dialogLabel',
+        snippet: `<ImageZoom src="/blueprint.jpg" zoomSrc="/blueprint-4k.jpg" alt="Grundriss" caption="FIG. 01" />`,
+      },
+      {
+        name: 'DetailLoupe',
+        summary: 'Optische Präzisions-Lupe mit Fadenkreuz-HUD und vollständiger Tastatursteuerung (Pfeiltasten).',
+        props: 'src | zoomSrc | alt | zoom={2.5} | lensSize={168} | shape="circle" | caption',
+        snippet: `<DetailLoupe src="/watch-movement.jpg" zoom={2.8} lensSize={180} alt="Uhrwerk" />`,
+      },
+      {
+        name: 'ImageDither',
+        summary: 'Echtes 1-Bit Bill-Atkinson- oder Bayer-Dithering für Fotos und Grafiken, adaptiv für Light/Dark-Mode.',
+        props: 'src | alt | algorithm="atkinson" | pixelSize={2} | contrast={1.15} | revealOnHover={true}',
+        snippet: `<ImageDither src="/portrait.jpg" algorithm="atkinson" pixelSize={2} revealOnHover={true} />`,
+      },
+    ],
+  },
+  {
+    category: '03 / Editorial Sections & Layout',
+    items: [
+      {
+        name: 'ScrollMaskHero',
+        summary: 'Scroll-gekoppelte Hero-Blende über native CSS view-timeline mit Media- und Content-Slots.',
+        props: 'kicker | title | subtitle | mediaSrc | scrollHeight="200vh" | initialInset="14% 18% round 16px"',
+        snippet: `<ScrollMaskHero kicker="Ausgabe 04" title="Architektur der Stille.">\n  <Image slot="media" src={heroImg} alt="" />\n</ScrollMaskHero>`,
+      },
+      {
+        name: 'StickyStack & StickyStackItem',
+        summary: 'Gestapelte Kapitelkarten mit fortlaufendem Tabular-Index (01, 02, 03).',
+        props: 'topOffset="5.5rem" | stepOffset="1.35rem" — Item: index | code | title | tag',
+        snippet: `<StickyStack>\n  <StickyStackItem index={0} title="Konzept" tag="01">Inhalt …</StickyStackItem>\n  <StickyStackItem index={1} title="System" tag="02">Inhalt …</StickyStackItem>\n</StickyStack>`,
+      },
+      {
+        name: 'HorizontalReel',
+        summary: 'Horizontale Scroll-Snap-Galerie mit nativer CSS-Scroll-Fade-Maske, Tabular-Zähler und Live-Status.',
+        props: 'label="Galerie" | itemWidth="min(82vw, 420px)" | gap="1.25rem"',
+        snippet: `<HorizontalReel label="Fallstudien">\n  <article>Slide 1</article>\n  <article>Slide 2</article>\n</HorizontalReel>`,
+      },
+    ],
+  },
+  {
+    category: '04 / Typografie, Code & Interaktion',
+    items: [
+      {
+        name: 'StaggerText',
+        summary: 'Unicode-sicheres Wort- oder Graphem-Splitting zur Astro-Build-Zeit (Intl.Segmenter) ohne Layout-Shift.',
+        props: 'text | as="h2" | by="words" | locale="de" | staggerMs | delayMs={0}',
+        snippet: `<StaggerText as="h1" by="words" text="Typografie ohne Client-Ballast." />`,
+      },
+      {
+        name: 'TabularMetric',
+        summary: 'Serverseitig vorformatierte Kennzahl (tabular-nums) mit sanftem Count-Up beim Eintritt in den Viewport.',
+        props: 'value | label | prefix | suffix | decimals={0} | locale="de-DE" | meta | animate={true}',
+        snippet: `<TabularMetric value={99.8} decimals={1} suffix="%" label="Verfügbarkeit" />`,
+      },
+      {
+        name: 'ReadingRuler',
+        summary: 'Kalibrierter Scroll-Fortschritts-Maßstab über animation-timeline: scroll(root block).',
+        props: 'position="top" | variant="ticks" | label',
+        snippet: `<ReadingRuler position="top" variant="ticks" label="Kapitel 01" />`,
+      },
+      {
+        name: 'MagneticAction',
+        summary: 'Gedämpfte physische Cursor-Anziehung für Buttons und Links (nur pointer: fine & reduced-motion-safe).',
+        props: 'strength={0.26} | maxShift={14}',
+        snippet: `<MagneticAction>\n  <a href="/kontakt">Projekt anfragen</a>\n</MagneticAction>`,
+      },
+      {
+        name: 'CodeFrame',
+        summary: 'Technischer Code-Rahmen mit Build-Time-Zeilennummern und barrierefreiem Invoker-Copy-Button.',
+        props: 'code | title | lang="astro" | lineNumbers={true} | copyLabel',
+        snippet: `<CodeFrame title="astro.config.mjs" lang="js" code={snippet} />`,
+      },
+    ],
+  },
+];
+
+const themingCss = `:root {
+  color-scheme: light dark;
+  --casoon-accent: light-dark(#c2410c, #fb923c);
+}`;
+---
+
+<BaseLayout title="@casoon/astro-components — API & Dokumentation" activeNav="docs">
+  <style>
+    .docs-hero {
+      padding: clamp(3.5rem, 7vw, 5.5rem) 0 2.5rem;
+      border-bottom: 1px solid color-mix(in oklab, currentColor 11%, transparent);
+    }
+
+    .docs-eyebrow {
+      margin: 0 0 0.85rem;
+      font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--casoon-accent);
+    }
+
+    .docs-title {
+      font-size: clamp(2rem, 4.2vw, 3.4rem);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+    }
+
+    .docs-lead {
+      margin: 1rem 0 0;
+      max-width: 62ch;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .group-section {
+      padding: 3rem 0;
+      border-bottom: 1px solid color-mix(in oklab, currentColor 11%, transparent);
+    }
+
+    .group-heading {
+      margin: 0 0 1.75rem;
+      font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+      font-size: 0.82rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--casoon-accent);
+    }
+
+    .spec-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .spec-card {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+      padding: 1.5rem;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid color-mix(in oklab, currentColor 12%, transparent);
+      align-items: start;
+    }
+
+    .spec-card h3 {
+      margin: 0 0 0.5rem;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    .spec-summary {
+      margin: 0 0 1rem;
+      font-size: 0.94rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .spec-props {
+      margin: 0;
+      padding: 0.55rem 0.75rem;
+      border-radius: 6px;
+      background: color-mix(in oklab, currentColor 5%, transparent);
+      font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+      font-size: 0.73rem;
+      line-height: 1.55;
+      color: color-mix(in oklab, currentColor 78%, transparent);
+    }
+  </style>
+
+  <main class="container">
+    <header class="docs-hero">
+      <p class="docs-eyebrow">Technische Referenz · v1.1</p>
+      <StaggerText as="h1" class="docs-title" text="Komponenten-API & Theming" />
+      <p class="docs-lead">
+        Alle 15 Komponenten sind frei von externen Laufzeit-Abhängigkeiten, vollständig
+        TypeScript-typisiert und sowohl über <code>@casoon/astro-components</code> als auch als
+        Einzel-Subpath importierbar.
+      </p>
+    </header>
+
+    <section class="group-section">
+      <h2 class="group-heading">00 / Globales Theming</h2>
+      <div class="spec-card">
+        <div>
+          <h3>CSS Color-Scheme & Accent Token</h3>
+          <p class="spec-summary">
+            Sämtliche CSS- und Canvas-Komponenten lesen <code>currentColor</code> sowie
+            <code>--casoon-accent</code> live aus und reagieren automatisch auf System- oder
+            <code>data-theme</code>-Wechsel.
+          </p>
+        </div>
+        <CodeFrame code={themingCss} title="global.css" lang="css" />
+      </div>
+    </section>
+
+    {
+      groups.map((group) => (
+        <section class="group-section">
+          <h2 class="group-heading">{group.category}</h2>
+          <div class="spec-list">
+            {group.items.map((item) => (
+              <article class="spec-card" id={item.name.toLowerCase()}>
+                <div>
+                  <h3>{item.name}</h3>
+                  <p class="spec-summary">{item.summary}</p>
+                  <p class="spec-props">{item.props}</p>
+                </div>
+                <CodeFrame code={item.snippet} title={`${item.name}.astro`} lang="astro" />
+              </article>
+            ))}
+          </div>
+        </section>
+      ))
+    }
+  </main>
+</BaseLayout>

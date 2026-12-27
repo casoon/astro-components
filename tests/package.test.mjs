@@ -1,0 +1,127 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
+const indexSource = fs.readFileSync(path.join(rootDir, 'index.ts'), 'utf8');
+
+function listAstroFiles(dir) {
+  const results = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...listAstroFiles(full));
+    } else if (entry.name.endsWith('.astro')) {
+      results.push(full);
+    }
+  }
+  return results;
+}
+
+test('package.json has zero runtime dependencies and valid subpath exports', () => {
+  assert.equal(pkg.dependencies, undefined, 'Library must remain zero-dependency at runtime');
+  assert.ok(pkg.exports && typeof pkg.exports === 'object', 'package.json must define exports');
+
+  for (const [subpath, target] of Object.entries(pkg.exports)) {
+    assert.equal(typeof target, 'string', `Export ${subpath} must map to a string path`);
+    const resolved = path.join(rootDir, target);
+    assert.ok(fs.existsSync(resolved), `Export "${subpath}" points to missing file: ${target}`);
+  }
+});
+
+test('index.ts barrel exports all 15 modern components and 4 v0.3 compatibility aliases', () => {
+  const expectedExports = [
+    'HairlineGrid',
+    'TopoContours',
+    'DitherSurface',
+    'FlockingSwarms',
+    'BeforeAfter',
+    'ImageZoom',
+    'DetailLoupe',
+    'ImageDither',
+    'ScrollMaskHero',
+    'StickyStack',
+    'StickyStackItem',
+    'HorizontalReel',
+    'StaggerText',
+    'TabularMetric',
+    'ReadingRuler',
+    'MagneticAction',
+    'CodeFrame',
+    // Legacy v0.3 aliases
+    'CanvasGrid',
+    'BeforeAfterSlider',
+    'HeroSection',
+    'FlockingPixelSwarms',
+  ];
+
+  for (const name of expectedExports) {
+    assert.match(
+      indexSource,
+      new RegExp(`export\\s*\\{\\s*default\\s+as\\s+${name}\\s*\\}`),
+      `Missing named export "${name}" in index.ts`
+    );
+  }
+});
+
+test('all .astro components avoid invalid directives and hardcoded static element IDs', () => {
+  const astroFiles = listAstroFiles(path.join(rootDir, 'components'));
+  assert.ok(astroFiles.length >= 19, `Expected >= 19 component files, found ${astroFiles.length}`);
+
+  for (const file of astroFiles) {
+    const content = fs.readFileSync(file, 'utf8');
+    const rel = path.relative(rootDir, file);
+
+    assert.doesNotMatch(
+      content,
+      /<script[^>]*\bis:client\b/,
+      `${rel} uses invalid Astro directive "is:client"`
+    );
+
+    assert.doesNotMatch(
+      content,
+      /\bid="[a-zA-Z0-9_-]+"/,
+      `${rel} contains a hardcoded static id="..." that would collide across multiple instances`
+    );
+
+    assert.doesNotMatch(
+      content,
+      /placehold\.co/,
+      `${rel} still references external placehold.co placeholder URLs`
+    );
+  }
+});
+
+test('built playground static pages render all interactive custom elements cleanly', () => {
+  const distIndex = path.join(rootDir, 'playground', 'dist', 'index.html');
+  const distDocs = path.join(rootDir, 'playground', 'dist', 'docs', 'index.html');
+
+  assert.ok(fs.existsSync(distIndex), 'playground/dist/index.html should exist after build');
+  assert.ok(fs.existsSync(distDocs), 'playground/dist/docs/index.html should exist after build');
+
+  const html = fs.readFileSync(distIndex, 'utf8');
+  const expectedCustomElements = [
+    '<casoon-reading-ruler',
+    '<casoon-hairline-grid',
+    '<casoon-stagger-text',
+    '<casoon-tabular-metric',
+    '<casoon-scroll-mask-hero',
+    '<casoon-before-after',
+    '<casoon-image-zoom',
+    '<casoon-detail-loupe',
+    '<casoon-image-dither',
+    '<casoon-topo-contours',
+    '<casoon-dither-surface',
+    '<casoon-flocking-swarms',
+    '<casoon-horizontal-reel',
+    '<casoon-magnetic-action',
+    '<casoon-code-frame',
+  ];
+
+  for (const tag of expectedCustomElements) {
+    assert.ok(html.includes(tag), `Built specimen HTML is missing ${tag}`);
+  }
+});

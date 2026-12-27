@@ -1,0 +1,341 @@
+---
+export interface Props {
+  /** Image URL (or pass a slotted <img> / Astro <Image />) */
+  src?: string;
+  /** Accessible alt text */
+  alt?: string;
+  /** Dithering algorithm: Bill Atkinson error-diffusion ('atkinson') or ordered 8x8 ('bayer') */
+  algorithm?: 'atkinson' | 'bayer';
+  /** Size of each quantized halftone pixel in CSS px (default: 2) */
+  pixelSize?: number;
+  /** Contrast multiplier applied before quantization (default: 1.15) */
+  contrast?: number;
+  /** Brightness offset from -0.5 to 0.5 (default: 0) */
+  brightness?: number;
+  /** Render ink in --casoon-accent instead of monochrome currentColor */
+  accent?: boolean;
+  /** Smoothly reveal the original undithered image on hover/focus */
+  revealOnHover?: boolean;
+  /** Optional editorial caption */
+  caption?: string;
+  class?: string;
+}
+
+const {
+  src,
+  alt = '',
+  algorithm = 'atkinson',
+  pixelSize = 2,
+  contrast = 1.15,
+  brightness = 0,
+  accent = false,
+  revealOnHover = true,
+  caption,
+  class: className = '',
+} = Astro.props;
+---
+
+<casoon-image-dither
+  class:list={['casoon-img-dither', { 'can-reveal': revealOnHover }, className]}
+  data-algorithm={algorithm}
+  data-pixel-size={pixelSize}
+  data-contrast={contrast}
+  data-brightness={brightness}
+  data-accent={accent ? 'true' : 'false'}
+>
+  <figure class="dither-figure">
+    <div class="dither-stage" tabindex={revealOnHover ? '0' : undefined}>
+      <div class="dither-original">
+        {
+          Astro.slots.has('default') ? (
+            <slot />
+          ) : (
+            src && <img src={src} alt={alt} crossorigin="anonymous" loading="lazy" decoding="async" />
+          )
+        }
+      </div>
+      <canvas class="dither-canvas" aria-hidden="true"></canvas>
+      <span class="dither-tag" aria-hidden="true">
+        1-BIT {algorithm.toUpperCase()}
+      </span>
+    </div>
+    {caption && <figcaption class="dither-caption">{caption}</figcaption>}
+  </figure>
+</casoon-image-dither>
+
+<style>
+  .casoon-img-dither {
+    --casoon-dither-fg-light: #18181b;
+    --casoon-dither-fg-dark: #f4f4f5;
+    --casoon-dither-paper-light: #f6f5f0;
+    --casoon-dither-paper-dark: #131316;
+
+    --casoon-dither-fg: var(--casoon-dither-fg-light);
+    --casoon-dither-paper: var(--casoon-dither-paper-light);
+
+    display: block;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .casoon-img-dither {
+      --casoon-dither-fg: var(--casoon-dither-fg-dark);
+      --casoon-dither-paper: var(--casoon-dither-paper-dark);
+    }
+  }
+
+  @supports (color: light-dark(white, black)) {
+    .casoon-img-dither {
+      --casoon-dither-fg: light-dark(var(--casoon-dither-fg-light), var(--casoon-dither-fg-dark));
+      --casoon-dither-paper: light-dark(
+        var(--casoon-dither-paper-light),
+        var(--casoon-dither-paper-dark)
+      );
+    }
+  }
+
+  .dither-figure {
+    margin: 0;
+  }
+
+  .dither-stage {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid color-mix(in oklab, currentColor 13%, transparent);
+    background: var(--casoon-dither-paper);
+  }
+
+  .dither-stage:focus-visible {
+    outline: 2px solid var(--casoon-accent, #c2410c);
+    outline-offset: 3px;
+  }
+
+  .dither-original :global(img),
+  .dither-original :global(picture) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .dither-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    opacity: 0;
+    transition: opacity 0.32s ease;
+    pointer-events: none;
+  }
+
+  .casoon-img-dither.is-rendered .dither-canvas {
+    opacity: 1;
+  }
+
+  .casoon-img-dither.is-rendered.can-reveal .dither-stage:hover .dither-canvas,
+  .casoon-img-dither.is-rendered.can-reveal .dither-stage:focus-visible .dither-canvas {
+    opacity: 0;
+  }
+
+  .dither-tag {
+    position: absolute;
+    left: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 2;
+    padding: 0.22rem 0.5rem;
+    border-radius: 4px;
+    background: rgba(15, 15, 17, 0.72);
+    color: #fafafa;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(6px);
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.66rem;
+    letter-spacing: 0.07em;
+    pointer-events: none;
+  }
+
+  .dither-caption {
+    margin-top: 0.6rem;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.75rem;
+    color: color-mix(in oklab, currentColor 66%, transparent);
+  }
+</style>
+
+<script>
+  import { resolveColorToRgb } from '../../client/canvas';
+
+  const BAYER_8X8 = new Float32Array([
+     0, 32,  8, 40,  2, 34, 10, 42,
+    48, 16, 56, 24, 50, 18, 58, 26,
+    12, 44,  4, 36, 14, 46,  6, 38,
+    60, 28, 52, 20, 62, 30, 54, 22,
+     3, 35, 11, 43,  1, 33,  9, 41,
+    51, 19, 59, 27, 49, 17, 57, 25,
+    15, 47,  7, 39, 13, 45,  5, 37,
+    63, 31, 55, 23, 61, 29, 53, 21,
+  ]).map((v) => ((v + 0.5) / 64) * 255);
+
+  class CasoonImageDither extends HTMLElement {
+    #cleanup: (() => void) | null = null;
+
+    connectedCallback() {
+      if (this.#cleanup) return;
+
+      const stage = this.querySelector<HTMLElement>('.dither-stage');
+      const canvas = this.querySelector<HTMLCanvasElement>('.dither-canvas');
+      const img = this.querySelector<HTMLImageElement>('img');
+      if (!stage || !canvas || !img) return;
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const algorithm = (this.dataset.algorithm || 'atkinson') as 'atkinson' | 'bayer';
+      const pixelSize = Math.min(8, Math.max(1, Math.round(Number(this.dataset.pixelSize) || 2)));
+      const contrast = Number(this.dataset.contrast) || 1.15;
+      const brightness = Number(this.dataset.brightness) || 0;
+      const useAccent = this.dataset.accent === 'true';
+
+      const work = document.createElement('canvas');
+      const workCtx = work.getContext('2d', { willReadFrequently: true });
+
+      const processImage = () => {
+        if (!workCtx || !img.complete || img.naturalWidth === 0) return;
+
+        const rect = stage.getBoundingClientRect();
+        if (rect.width < 4 || rect.height < 4) return;
+
+        const cols = Math.max(8, Math.round(rect.width / pixelSize));
+        const rows = Math.max(8, Math.round(rect.height / pixelSize));
+
+        work.width = cols;
+        work.height = rows;
+
+        try {
+          workCtx.drawImage(img, 0, 0, cols, rows);
+        } catch {
+          return;
+        }
+
+        let frame: ImageData;
+        try {
+          frame = workCtx.getImageData(0, 0, cols, rows);
+        } catch {
+          // Cross-origin image without CORS header: fail open showing semantic <img>
+          return;
+        }
+
+        const computed = getComputedStyle(this);
+        const inkToken = useAccent
+          ? computed.getPropertyValue('--casoon-accent').trim() || '#c2410c'
+          : computed.getPropertyValue('--casoon-dither-fg').trim() || 'currentColor';
+        const paperToken =
+          computed.getPropertyValue('--casoon-dither-paper').trim() || '#f6f5f0';
+
+        const inkRgb = resolveColorToRgb(this, inkToken, [24, 24, 27]);
+        const paperRgb = resolveColorToRgb(this, paperToken, [246, 245, 240]);
+
+        // Determine whether dark mode is active from paper luminance
+        const paperLum = 0.2126 * paperRgb[0] + 0.7152 * paperRgb[1] + 0.0722 * paperRgb[2];
+        const darkSurface = paperLum < 128;
+
+        const srcData = frame.data;
+        const luma = new Float32Array(cols * rows);
+
+        for (let i = 0, p = 0; i < luma.length; i++, p += 4) {
+          const raw =
+            (0.2126 * srcData[p]! + 0.7152 * srcData[p + 1]! + 0.0722 * srcData[p + 2]!) / 255;
+          const adjusted = Math.min(1, Math.max(0, (raw - 0.5) * contrast + 0.5 + brightness));
+          luma[i] = adjusted * 255;
+        }
+
+        if (algorithm === 'atkinson') {
+          // Bill Atkinson's 1984 error diffusion (propagates 6/8 of quantization error for crisp highlights/shadows)
+          for (let y = 0; y < rows; y++) {
+            const rowOff = y * cols;
+            for (let x = 0; x < cols; x++) {
+              const idx = rowOff + x;
+              const oldVal = luma[idx]!;
+              const newVal = oldVal < 128 ? 0 : 255;
+              luma[idx] = newVal;
+              const err = (oldVal - newVal) * 0.125; // 1/8
+
+              if (x + 1 < cols) luma[idx + 1]! += err;
+              if (x + 2 < cols) luma[idx + 2]! += err;
+              if (y + 1 < rows) {
+                if (x > 0) luma[idx + cols - 1]! += err;
+                luma[idx + cols]! += err;
+                if (x + 1 < cols) luma[idx + cols + 1]! += err;
+              }
+              if (y + 2 < rows) {
+                luma[idx + cols * 2]! += err;
+              }
+            }
+          }
+        } else {
+          for (let y = 0; y < rows; y++) {
+            const rowOff = y * cols;
+            const by = (y & 7) << 3;
+            for (let x = 0; x < cols; x++) {
+              const idx = rowOff + x;
+              luma[idx] = luma[idx]! > BAYER_8X8[by + (x & 7)]! ? 255 : 0;
+            }
+          }
+        }
+
+        for (let i = 0, p = 0; i < luma.length; i++, p += 4) {
+          const isBrightPixel = luma[i]! > 127;
+          // On light paper: dark image pixels draw ink; on dark paper: bright image pixels draw ink
+          const drawInk = darkSurface ? isBrightPixel : !isBrightPixel;
+          const rgb = drawInk ? inkRgb : paperRgb;
+          srcData[p] = rgb[0];
+          srcData[p + 1] = rgb[1];
+          srcData[p + 2] = rgb[2];
+          srcData[p + 3] = 255;
+        }
+
+        canvas.width = cols;
+        canvas.height = rows;
+        ctx.imageSmoothingEnabled = false;
+        ctx.putImageData(frame, 0, 0);
+        this.classList.add('is-rendered');
+      };
+
+      const resizeObserver = new ResizeObserver(() => processImage());
+      resizeObserver.observe(stage);
+
+      const schemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+      schemeQuery.addEventListener('change', processImage);
+
+      const rootObserver = new MutationObserver(processImage);
+      rootObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'data-theme', 'style'],
+      });
+
+      const onLoad = () => processImage();
+      if (img.complete && img.naturalWidth > 0) {
+        processImage();
+      } else {
+        img.addEventListener('load', onLoad);
+      }
+
+      this.#cleanup = () => {
+        resizeObserver.disconnect();
+        rootObserver.disconnect();
+        schemeQuery.removeEventListener('change', processImage);
+        img.removeEventListener('load', onLoad);
+      };
+    }
+
+    disconnectedCallback() {
+      this.#cleanup?.();
+      this.#cleanup = null;
+    }
+  }
+
+  if (!customElements.get('casoon-image-dither')) {
+    customElements.define('casoon-image-dither', CasoonImageDither);
+  }
+</script>

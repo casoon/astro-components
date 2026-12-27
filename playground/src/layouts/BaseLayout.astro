@@ -1,0 +1,272 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { ReadingRuler, MagneticAction } from '@casoon/astro-components';
+
+export interface Props {
+  title: string;
+  activeNav?: 'specimen' | 'docs';
+}
+
+const { title, activeNav = 'specimen' } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const homeHref = `${base}/`;
+const docsHref = `${base}/docs/`;
+---
+
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{title}</title>
+    <ClientRouter />
+    <script is:inline>
+      (function () {
+        const applyStoredTheme = () => {
+          const saved = localStorage.getItem('casoon-theme');
+          if (saved === 'light' || saved === 'dark') {
+            document.documentElement.setAttribute('data-theme', saved);
+          } else {
+            document.documentElement.removeAttribute('data-theme');
+          }
+        };
+        applyStoredTheme();
+        document.addEventListener('astro:after-swap', applyStoredTheme);
+      })();
+    </script>
+    <style is:global>
+      :root {
+        --bg-light: #f6f5f0;
+        --bg-dark: #0d0d0f;
+        --surface-light: #ffffff;
+        --surface-dark: #141417;
+        --ink-light: #161618;
+        --ink-dark: #f2f2f3;
+        --muted-light: #5c5c63;
+        --muted-dark: #9c9ca6;
+        --accent-light: #c2410c;
+        --accent-dark: #fb923c;
+
+        --bg: var(--bg-light);
+        --surface: var(--surface-light);
+        --ink: var(--ink-light);
+        --muted: var(--muted-light);
+        --casoon-accent: var(--accent-light);
+
+        color-scheme: light dark;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: var(--bg-dark);
+          --surface: var(--surface-dark);
+          --ink: var(--ink-dark);
+          --muted: var(--muted-dark);
+          --casoon-accent: var(--accent-dark);
+        }
+      }
+
+      @supports (color: light-dark(white, black)) {
+        :root {
+          --bg: light-dark(var(--bg-light), var(--bg-dark));
+          --surface: light-dark(var(--surface-light), var(--surface-dark));
+          --ink: light-dark(var(--ink-light), var(--ink-dark));
+          --muted: light-dark(var(--muted-light), var(--muted-dark));
+          --casoon-accent: light-dark(var(--accent-light), var(--accent-dark));
+        }
+      }
+
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Helvetica Neue', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: inherit;
+      }
+
+      .container {
+        width: min(1160px, 100% - 2.5rem);
+        margin-inline: auto;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 10px;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.75rem 1rem;
+        width: min(1160px, 100% - 2.5rem);
+        margin: 1.25rem auto 0;
+        padding: 0.6rem 0.95rem;
+        border-radius: 10px;
+        background: color-mix(in oklab, var(--surface) 84%, transparent);
+        border: 1px solid color-mix(in oklab, currentColor 12%, transparent);
+        backdrop-filter: blur(10px);
+      }
+
+      .brand {
+        font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+        font-size: 0.8rem;
+        letter-spacing: 0.03em;
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .brand span {
+        color: var(--casoon-accent);
+      }
+
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+      }
+
+      .nav-link {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.35rem 0.7rem;
+        border-radius: 6px;
+        font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+        font-size: 0.72rem;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        text-decoration: none;
+        color: var(--muted);
+        border: 1px solid transparent;
+        transition: color 0.15s ease, background-color 0.15s ease;
+      }
+
+      .nav-link:hover {
+        color: var(--ink);
+        background: color-mix(in oklab, currentColor 6%, transparent);
+      }
+
+      .nav-link.is-active {
+        color: var(--ink);
+        border-color: color-mix(in oklab, currentColor 16%, transparent);
+        background: color-mix(in oklab, currentColor 5%, transparent);
+      }
+
+      .theme-btn {
+        padding: 0.35rem 0.7rem;
+        border-radius: 6px;
+        border: 1px solid color-mix(in oklab, currentColor 18%, transparent);
+        background: transparent;
+        color: inherit;
+        font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+        font-size: 0.72rem;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+
+      .site-footer {
+        padding: 3rem 0 4rem;
+        border-top: 1px solid color-mix(in oklab, currentColor 11%, transparent);
+        font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+        font-size: 0.75rem;
+        color: var(--muted);
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <ReadingRuler variant="ticks" label="@casoon/astro-components v1.1" />
+
+    <header class="topbar">
+      <a class="brand" href={homeHref}><span>@casoon</span>/astro-components</a>
+
+      <nav class="nav-actions" aria-label="Hauptnavigation">
+        <MagneticAction strength={0.2} maxShift={8}>
+          <a class:list={['nav-link', { 'is-active': activeNav === 'specimen' }]} href={homeHref}>
+            Specimen
+          </a>
+        </MagneticAction>
+        <MagneticAction strength={0.2} maxShift={8}>
+          <a class:list={['nav-link', { 'is-active': activeNav === 'docs' }]} href={docsHref}>
+            API & Docs
+          </a>
+        </MagneticAction>
+        <MagneticAction strength={0.2} maxShift={8}>
+          <a
+            class="nav-link"
+            href="https://github.com/casoon/astro-components"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub ↗
+          </a>
+        </MagneticAction>
+        <button type="button" class="theme-btn" data-theme-toggle>Theme: Auto</button>
+      </nav>
+    </header>
+
+    <slot />
+
+    <div class="container">
+      <footer class="site-footer">
+        <span>@casoon/astro-components v1.1 — MIT License</span>
+        <span>Zero runtime dependencies · Astro 5 / 6 / 7</span>
+      </footer>
+    </div>
+
+    <script>
+      const modes = ['auto', 'light', 'dark'] as const;
+
+      function initThemeToggle() {
+        const btn = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+        if (!btn || btn.dataset.bound === 'true') return;
+        btn.dataset.bound = 'true';
+
+        const currentSaved = localStorage.getItem('casoon-theme');
+        let idx = currentSaved === 'light' ? 1 : currentSaved === 'dark' ? 2 : 0;
+
+        const syncLabel = () => {
+          const mode = modes[idx]!;
+          btn.textContent = `Theme: ${mode.charAt(0).toUpperCase() + mode.slice(1)}`;
+        };
+        syncLabel();
+
+        btn.addEventListener('click', () => {
+          idx = (idx + 1) % modes.length;
+          const mode = modes[idx]!;
+          if (mode === 'auto') {
+            localStorage.removeItem('casoon-theme');
+            document.documentElement.removeAttribute('data-theme');
+          } else {
+            localStorage.setItem('casoon-theme', mode);
+            document.documentElement.setAttribute('data-theme', mode);
+          }
+          syncLabel();
+        });
+      }
+
+      initThemeToggle();
+      document.addEventListener('astro:page-load', initThemeToggle);
+    </script>
+  </body>
+</html>

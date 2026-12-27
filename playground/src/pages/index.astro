@@ -1,4 +1,5 @@
 ---
+import BaseLayout from '../layouts/BaseLayout.astro';
 import {
   HairlineGrid,
   TopoContours,
@@ -6,15 +7,21 @@ import {
   FlockingSwarms,
   BeforeAfter,
   ImageZoom,
+  DetailLoupe,
+  ImageDither,
   ScrollMaskHero,
   StickyStack,
   StickyStackItem,
+  HorizontalReel,
   StaggerText,
   TabularMetric,
-  ReadingRuler,
+  MagneticAction,
+  CodeFrame,
 } from '@casoon/astro-components';
 
-// Crisp self-contained architectural SVG plates (zero external placeholder requests)
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+// Self-contained vector & tonal plates (zero external network calls)
 const blueprintBeforeSvg = `data:image/svg+xml;utf8,${encodeURIComponent(`
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750">
   <rect width="1200" height="750" fill="#f2f0e8"/>
@@ -59,432 +66,502 @@ const blueprintAfterSvg = `data:image/svg+xml;utf8,${encodeURIComponent(`
 `)}`;
 
 const specimenPlateSvg = `data:image/svg+xml;utf8,${encodeURIComponent(`
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 840">
-  <rect width="1400" height="840" fill="#131316"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 875">
+  <rect width="1400" height="875" fill="#131316"/>
   <g stroke="#27272a" stroke-width="1">
-    <path d="M100 0v840M350 0v840M700 0v840M1050 0v840M1300 0v840"/>
-    <path d="M0 140h1400M0 420h1400M0 700h1400"/>
+    <path d="M100 0v875M350 0v875M700 0v875M1050 0v875M1300 0v875"/>
+    <path d="M0 145h1400M0 437h1400M0 730h1400"/>
   </g>
-  <circle cx="700" cy="420" r="240" fill="none" stroke="#fb923c" stroke-width="1.5"/>
-  <circle cx="700" cy="420" r="160" fill="none" stroke="#fafafa" stroke-opacity="0.4" stroke-width="1"/>
-  <circle cx="700" cy="420" r="72" fill="#c2410c"/>
-  <path d="M460 420h480M700 180v480" stroke="#fafafa" stroke-opacity="0.35" stroke-dasharray="4 6"/>
+  <circle cx="700" cy="437" r="240" fill="none" stroke="#fb923c" stroke-width="1.5"/>
+  <circle cx="700" cy="437" r="160" fill="none" stroke="#fafafa" stroke-opacity="0.4" stroke-width="1"/>
+  <circle cx="700" cy="437" r="72" fill="#c2410c"/>
+  <path d="M460 437h480M700 197v480" stroke="#fafafa" stroke-opacity="0.35" stroke-dasharray="4 6"/>
   <text x="120" y="110" font-family="monospace" font-size="20" fill="#a1a1aa" letter-spacing="4">SPECIMEN // OPTICS &amp; PROPORTION</text>
-  <text x="120" y="760" font-family="monospace" font-size="16" fill="#71717a" letter-spacing="2">1400 × 840 — NATIVE DIALOG + VIEW TRANSITION MORPH</text>
+  <text x="120" y="790" font-family="monospace" font-size="16" fill="#71717a" letter-spacing="2">1400 × 875 — NATIVE DIALOG + VIEW TRANSITION MORPH</text>
 </svg>
 `)}`;
+
+const chronometerDialSvg = `data:image/svg+xml;utf8,${encodeURIComponent(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750">
+  <rect width="1200" height="750" fill="#161619"/>
+  <g stroke="#2a2a30" stroke-width="0.8">
+    <path d="M0 375h1200M600 0v750"/>
+    <circle cx="600" cy="375" r="280" fill="none"/>
+    <circle cx="600" cy="375" r="230" fill="none" stroke-dasharray="2 6"/>
+    <circle cx="600" cy="375" r="170" fill="none"/>
+    <circle cx="600" cy="375" r="95" fill="none" stroke="#fb923c" stroke-opacity="0.5"/>
+  </g>
+  <g stroke="#e4e4e7" stroke-width="1.2">
+    ${Array.from({ length: 72 }, (_, i) => {
+      const a = (i * 5 * Math.PI) / 180;
+      const r1 = i % 6 === 0 ? 250 : 266;
+      const r2 = 278;
+      const x1 = (600 + Math.cos(a) * r1).toFixed(1);
+      const y1 = (375 + Math.sin(a) * r1).toFixed(1);
+      const x2 = (600 + Math.cos(a) * r2).toFixed(1);
+      const y2 = (375 + Math.sin(a) * r2).toFixed(1);
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-opacity="${i % 6 === 0 ? '0.9' : '0.38'}"/>`;
+    }).join('')}
+  </g>
+  <line x1="600" y1="375" x2="765" y2="265" stroke="#fb923c" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="600" y1="375" x2="485" y2="295" stroke="#fafafa" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="600" cy="375" r="7" fill="#fb923c"/>
+  <text x="530" y="318" font-family="monospace" font-size="11" fill="#a1a1aa" letter-spacing="3">CALIBRE 04 // SWISS</text>
+  <text x="542" y="452" font-family="monospace" font-size="9" fill="#fb923c" letter-spacing="2">MICRO-SCALE 0.02MM</text>
+  <text x="80" y="90" font-family="monospace" font-size="16" fill="#71717a" letter-spacing="3">INSTRUMENT // HOVER OR FOCUS + ARROW KEYS</text>
+</svg>
+`)}`;
+
+const tonalStudySvg = `data:image/svg+xml;utf8,${encodeURIComponent(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a1a1e"/>
+      <stop offset="65%" stop-color="#8e8e96"/>
+      <stop offset="100%" stop-color="#ecebe4"/>
+    </linearGradient>
+    <radialGradient id="orb" cx="36%" cy="32%" r="62%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="48%" stop-color="#a1a1aa"/>
+      <stop offset="85%" stop-color="#27272a"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </radialGradient>
+    <linearGradient id="pillar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f4f4f5"/>
+      <stop offset="45%" stop-color="#71717a"/>
+      <stop offset="100%" stop-color="#18181b"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="750" fill="url(#sky)"/>
+  <rect x="170" y="210" width="150" height="540" fill="url(#pillar)"/>
+  <rect x="880" y="150" width="160" height="600" fill="url(#pillar)"/>
+  <circle cx="600" cy="390" r="215" fill="url(#orb)"/>
+</svg>
+`)}`;
+
+const installCode = `npm install @casoon/astro-components`;
+
+const quickExampleCode = `---
+import {
+  HairlineGrid,
+  StaggerText,
+  BeforeAfter,
+  ImageDither,
+} from '@casoon/astro-components';
 ---
 
-<!doctype html>
-<html lang="de">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <title>@casoon/astro-components — Specimen & Playground</title>
-    <style>
-      :root {
-        --bg-light: #f6f5f0;
-        --bg-dark: #0d0d0f;
-        --surface-light: #ffffff;
-        --surface-dark: #141417;
-        --ink-light: #161618;
-        --ink-dark: #f2f2f3;
-        --muted-light: #5c5c63;
-        --muted-dark: #9c9ca6;
-        --accent-light: #c2410c;
-        --accent-dark: #fb923c;
+<section style="position: relative; padding: 6rem 2rem;">
+  <HairlineGrid variant="crosshairs" cellSize={40} />
+  <StaggerText as="h1" text="Präzision ohne Runtime-Ballast." />
+</section>
 
-        --bg: var(--bg-light);
-        --surface: var(--surface-light);
-        --ink: var(--ink-light);
-        --muted: var(--muted-light);
-        --casoon-accent: var(--accent-light);
+<ImageDither src="/architecture.jpg" algorithm="atkinson" />`;
+---
 
-        color-scheme: light dark;
-      }
+<BaseLayout title="@casoon/astro-components — Specimen & Playground" activeNav="specimen">
+  <style>
+    .intro {
+      position: relative;
+      padding: clamp(4rem, 9vw, 7.5rem) 0 clamp(3.5rem, 6vw, 5rem);
+      overflow: hidden;
+    }
 
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: var(--bg-dark);
-          --surface: var(--surface-dark);
-          --ink: var(--ink-dark);
-          --muted: var(--muted-dark);
-          --casoon-accent: var(--accent-dark);
-        }
-      }
+    .intro-inner {
+      position: relative;
+      z-index: 1;
+    }
 
-      @supports (color: light-dark(white, black)) {
-        :root {
-          --bg: light-dark(var(--bg-light), var(--bg-dark));
-          --surface: light-dark(var(--surface-light), var(--surface-dark));
-          --ink: light-dark(var(--ink-light), var(--ink-dark));
-          --muted: light-dark(var(--muted-light), var(--muted-dark));
-          --casoon-accent: light-dark(var(--accent-light), var(--accent-dark));
-        }
-      }
+    .eyebrow {
+      margin: 0 0 1rem;
+      font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--casoon-accent);
+    }
 
-      :root[data-theme='light'] {
-        color-scheme: light;
-      }
+    .display-headline {
+      font-size: clamp(2.4rem, 5.4vw, 4.6rem);
+      font-weight: 600;
+      line-height: 1.04;
+      letter-spacing: -0.035em;
+      max-width: 18ch;
+    }
 
-      :root[data-theme='dark'] {
-        color-scheme: dark;
-      }
+    .lead {
+      margin: 1.4rem 0 0;
+      max-width: 60ch;
+      font-size: 1.12rem;
+      line-height: 1.6;
+      color: var(--muted);
+    }
 
-      * {
-        box-sizing: border-box;
-      }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.9rem;
+      margin-top: 2rem;
+    }
 
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--ink);
-        font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Helvetica Neue', sans-serif;
-        -webkit-font-smoothing: antialiased;
-      }
+    .btn-primary,
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.72rem 1.2rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      text-decoration: none;
+    }
 
-      .topbar {
-        position: sticky;
-        top: 8px;
-        z-index: 40;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        width: min(1160px, 100% - 2.5rem);
-        margin: 1.25rem auto 0;
-        padding: 0.65rem 1rem;
-        border-radius: 10px;
-        background: color-mix(in oklab, var(--surface) 84%, transparent);
-        border: 1px solid color-mix(in oklab, currentColor 12%, transparent);
-        backdrop-filter: blur(10px);
-      }
+    .btn-primary {
+      background: var(--ink);
+      color: var(--bg);
+    }
 
-      .brand {
-        font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-        font-size: 0.8rem;
-        letter-spacing: 0.04em;
-        font-weight: 600;
-      }
+    .btn-ghost {
+      border: 1px solid color-mix(in oklab, currentColor 18%, transparent);
+      background: color-mix(in oklab, var(--surface) 75%, transparent);
+    }
 
-      .brand span {
-        color: var(--casoon-accent);
-      }
+    .install-box {
+      margin-top: 2rem;
+      max-width: 440px;
+    }
 
-      .theme-btn {
-        padding: 0.35rem 0.7rem;
-        border-radius: 6px;
-        border: 1px solid color-mix(in oklab, currentColor 18%, transparent);
-        background: transparent;
-        color: inherit;
-        font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-        font-size: 0.72rem;
-        letter-spacing: 0.05em;
-        text-transform: uppercase;
-        cursor: pointer;
-      }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 2rem;
+      margin-top: 3.5rem;
+    }
 
-      .container {
-        width: min(1160px, 100% - 2.5rem);
-        margin-inline: auto;
-      }
+    .section {
+      padding: clamp(3.5rem, 7vw, 5.5rem) 0;
+      border-top: 1px solid color-mix(in oklab, currentColor 11%, transparent);
+    }
 
-      .intro {
-        position: relative;
-        padding: clamp(4.5rem, 10vw, 8rem) 0 clamp(3.5rem, 7vw, 5.5rem);
-        overflow: hidden;
-      }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 2.25rem;
+    }
 
-      .intro-inner {
-        position: relative;
-        z-index: 1;
-      }
+    .section-head h2 {
+      margin: 0;
+      font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+      letter-spacing: -0.025em;
+    }
 
-      .eyebrow {
-        margin: 0 0 1rem;
-        font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-        font-size: 0.75rem;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: var(--casoon-accent);
-      }
+    .section-code {
+      font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
 
-      .display-headline {
-        font-size: clamp(2.4rem, 5.5vw, 4.6rem);
-        font-weight: 600;
-        line-height: 1.04;
-        letter-spacing: -0.035em;
-        max-width: 18ch;
-      }
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.75rem;
+      align-items: start;
+    }
 
-      .lead {
-        margin: 1.5rem 0 0;
-        max-width: 58ch;
-        font-size: 1.12rem;
-        line-height: 1.6;
-        color: var(--muted);
-      }
+    .surface-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.5rem;
+    }
 
-      .metrics-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 2rem;
-        margin-top: 3.5rem;
-      }
+    .surface-card {
+      position: relative;
+      height: 320px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid color-mix(in oklab, currentColor 13%, transparent);
+    }
 
-      .section {
-        padding: clamp(3.5rem, 7vw, 5.5rem) 0;
-        border-top: 1px solid color-mix(in oklab, currentColor 11%, transparent);
-      }
+    .surface-meta {
+      position: absolute;
+      left: 1rem;
+      bottom: 1rem;
+      z-index: 2;
+      padding: 0.45rem 0.7rem;
+      border-radius: 6px;
+      background: color-mix(in oklab, var(--bg) 84%, transparent);
+      border: 1px solid color-mix(in oklab, currentColor 12%, transparent);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
 
-      .section-head {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 1rem;
-        margin-bottom: 2.25rem;
-      }
+    .surface-meta strong {
+      display: block;
+      font-size: 0.85rem;
+    }
 
-      .section-head h2 {
-        margin: 0;
-        font-size: clamp(1.5rem, 2.6vw, 2.1rem);
-        letter-spacing: -0.025em;
-      }
+    .surface-meta span {
+      font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
 
-      .section-code {
-        font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-        font-size: 0.75rem;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        color: var(--muted);
-      }
+    .reel-card {
+      padding: 1.5rem;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid color-mix(in oklab, currentColor 13%, transparent);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 210px;
+    }
 
-      .two-col {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-        gap: 1.75rem;
-        align-items: start;
-      }
+    .reel-card-num {
+      font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+      font-size: 0.72rem;
+      color: var(--casoon-accent);
+      letter-spacing: 0.08em;
+    }
 
-      .surface-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-        gap: 1.5rem;
-      }
+    .reel-card h3 {
+      margin: 0.75rem 0 0.5rem;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
 
-      .surface-card {
-        position: relative;
-        height: 320px;
-        border-radius: 12px;
-        overflow: hidden;
-        background: var(--surface);
-        border: 1px solid color-mix(in oklab, currentColor 13%, transparent);
-      }
+    .reel-card p {
+      margin: 0;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+  </style>
 
-      .surface-meta {
-        position: absolute;
-        left: 1rem;
-        bottom: 1rem;
-        z-index: 2;
-        padding: 0.45rem 0.7rem;
-        border-radius: 6px;
-        background: color-mix(in oklab, var(--bg) 84%, transparent);
-        border: 1px solid color-mix(in oklab, currentColor 12%, transparent);
-        backdrop-filter: blur(8px);
-        pointer-events: none;
-      }
+  <section class="intro">
+    <HairlineGrid variant="crosshairs" cellSize={40} />
+    <div class="container intro-inner">
+      <p class="eyebrow">Specimen v1.1 — Editorial & Tactile Primitives</p>
+      <StaggerText
+        as="h1"
+        by="words"
+        class="display-headline"
+        text="Präzise Web-Komponenten für Astro. Null Laufzeit-Ballast."
+      />
+      <p class="lead">
+        15 kuratierte Primitives auf Basis moderner Web-Standards: CSS Scroll-Driven Animations,
+        Custom Elements, View Transitions, Atkinson-Dithering, Build-Time-Typografie und
+        Retina-Canvas.
+      </p>
 
-      .surface-meta strong {
-        display: block;
-        font-size: 0.85rem;
-      }
+      <div class="cta-row">
+        <MagneticAction>
+          <a class="btn-primary" href={`${base}/docs/`}>Komponenten-API & Docs →</a>
+        </MagneticAction>
+        <MagneticAction>
+          <a
+            class="btn-ghost"
+            href="https://github.com/casoon/astro-components"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub Repository
+          </a>
+        </MagneticAction>
+      </div>
 
-      .surface-meta span {
-        font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-        font-size: 0.7rem;
-        color: var(--muted);
-      }
+      <div class="install-box">
+        <CodeFrame code={installCode} lang="bash" lineNumbers={false} title="Terminal" />
+      </div>
 
-      footer {
-        padding: 3rem 0 4rem;
-        border-top: 1px solid color-mix(in oklab, currentColor 11%, transparent);
-        font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-        font-size: 0.75rem;
-        color: var(--muted);
-        display: flex;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 1rem;
-      }
-    </style>
-  </head>
-  <body>
-    <ReadingRuler variant="ticks" label="@casoon/astro-components v1.0" />
-
-    <header class="topbar">
-      <div class="brand"><span>@casoon</span>/astro-components</div>
-      <button type="button" class="theme-btn" id="theme-toggle">Theme: Auto</button>
-    </header>
-
-    <section class="intro">
-      <HairlineGrid variant="crosshairs" cellSize={40} />
-      <div class="container intro-inner">
-        <p class="eyebrow">Specimen 01 — Editorial & Tactile Primitives</p>
-        <StaggerText
-          as="h1"
-          by="words"
-          class="display-headline"
-          text="Präzise Web-Komponenten für Astro. Null Laufzeit-Ballast."
+      <div class="metrics-grid">
+        <TabularMetric
+          value={0}
+          suffix="deps"
+          label="Runtime Dependencies"
+          meta="Reines Astro, CSS & Custom Elements"
+          animate={false}
         />
-        <p class="lead">
-          Gebaut auf nativen Browser-Standards: CSS Scroll-Driven Animations, Custom Elements,
-          View Transitions, Build-Time-Typografie und Retina-kalibriertem Canvas.
-        </p>
+        <TabularMetric
+          value={15}
+          label="Kuratierte Primitives"
+          meta="Surfaces, Optics, Layout, Code & Typografie"
+        />
+        <TabularMetric
+          value={120}
+          suffix="fps"
+          label="Scroll Compositor"
+          meta="Native CSS Scroll- & View-Timelines"
+        />
+      </div>
+    </div>
+  </section>
 
-        <div class="metrics-grid">
-          <TabularMetric
-            value={0}
-            suffix="deps"
-            label="Runtime Dependencies"
-            meta="Reines Astro, CSS & Custom Elements"
-            animate={false}
-          />
-          <TabularMetric
-            value={120}
-            suffix="fps"
-            label="Scroll Compositor"
-            meta="Native CSS Scroll- & View-Timelines"
-          />
-          <TabularMetric
-            value={10}
-            label="Kuratierte Primitives"
-            meta="Surfaces, Media, Layout & Typografie"
-          />
+  <ScrollMaskHero
+    kicker="01 / Scroll-Driven Aperture"
+    title="Scroll-gekoppelte Blende ohne JavaScript-Jank."
+    subtitle="ScrollMaskHero nutzt native CSS view-timelines auf dem Compositor-Thread — mit automatischem Fallback und sofortiger statischer Darstellung bei prefers-reduced-motion."
+    scrollHeight="185vh"
+  >
+    <DitherSurface slot="media" pixelSize={3} accent={true} bias={0.05} />
+  </ScrollMaskHero>
+
+  <main class="container">
+    <section class="section">
+      <div class="section-head">
+        <h2>Optische & Taktile Media-Primitives</h2>
+        <span class="section-code">02 / BeforeAfter · ImageZoom · DetailLoupe · ImageDither</span>
+      </div>
+
+      <div class="two-col">
+        <BeforeAfter
+          before={blueprintBeforeSvg}
+          after={blueprintAfterSvg}
+          altBefore="CAD Wireframe"
+          altAfter="Material Render"
+          aspectRatio="16 / 10"
+        />
+
+        <ImageZoom
+          src={specimenPlateSvg}
+          alt="Optische Proportionsstudie"
+          caption="FIG. 02A — ImageZoom: Natives <dialog closedby='any'> + View Transitions API"
+        />
+
+        <DetailLoupe
+          src={chronometerDialSvg}
+          alt="Schweizer Chronometer-Skala"
+          zoom={2.6}
+          caption="FIG. 02B — DetailLoupe: 2.6× Präzisions-Lupe (Maus, Touch oder Fokus + Pfeiltasten)"
+        />
+
+        <ImageDither
+          src={tonalStudySvg}
+          alt="Architektonische Lichtstudie"
+          algorithm="atkinson"
+          pixelSize={2}
+          caption="FIG. 02C — ImageDither: 1-Bit Bill-Atkinson-Dithering (Hover zeigt Original)"
+        />
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Art-Directed Surfaces</h2>
+        <span class="section-code">03 / Retina Canvas + Offscreen Auto-Pause</span>
+      </div>
+
+      <div class="surface-grid">
+        <div class="surface-card">
+          <HairlineGrid variant="lines" cellSize={32} />
+          <div class="surface-meta">
+            <strong>HairlineGrid</strong>
+            <span>0.5px Retina-Linien & Nachbarschafts-Impuls</span>
+          </div>
+        </div>
+
+        <div class="surface-card">
+          <TopoContours levels={9} resolution={14} accentEvery={4} />
+          <div class="surface-meta">
+            <strong>TopoContours</strong>
+            <span>Marching-Squares Höhenlinien in Echtzeit</span>
+          </div>
+        </div>
+
+        <div class="surface-card">
+          <DitherSurface pixelSize={3} speed={0.35} />
+          <div class="surface-meta">
+            <strong>DitherSurface</strong>
+            <span>8×8 Bayer Ordered Dithering (1-Bit Print-Ästhetik)</span>
+          </div>
+        </div>
+
+        <div class="surface-card">
+          <FlockingSwarms height="100%" swarms={3} particlesPerSwarm={55} showControls={true} />
+          <div class="surface-meta">
+            <strong>FlockingSwarms</strong>
+            <span>Transparenter Murmuration-Schwarm + WCAG-Pause</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <ScrollMaskHero
-      kicker="01 / Scroll-Driven Aperture"
-      title="Scroll-gekoppelte Blende ohne JavaScript-Jank."
-      subtitle="ScrollMaskHero nutzt native CSS view-timelines auf dem Compositor-Thread — mit automatischem Fallback und sofortiger statischer Darstellung bei prefers-reduced-motion."
-      scrollHeight="185vh"
-    >
-      <DitherSurface slot="media" pixelSize={3} accent={true} bias={0.05} />
-    </ScrollMaskHero>
+    <section class="section">
+      <div class="section-head">
+        <h2>Horizontal Editorial Reel</h2>
+        <span class="section-code">04 / HorizontalReel mit CSS Scroll-Fade-Maske</span>
+      </div>
 
-    <main class="container">
-      <section class="section">
-        <div class="section-head">
-          <h2>Taktile Media-Komponenten</h2>
-          <span class="section-code">02 / BeforeAfter & ImageZoom</span>
-        </div>
-
-        <div class="two-col">
-          <BeforeAfter
-            before={blueprintBeforeSvg}
-            after={blueprintAfterSvg}
-            altBefore="CAD Wireframe"
-            altAfter="Material Render"
-            aspectRatio="16 / 10"
-          />
-
-          <ImageZoom
-            src={specimenPlateSvg}
-            alt="Optische Proportionsstudie"
-            caption="FIG. 02 — Klick öffnet natives <dialog closedby='any'> via View Transitions API"
-          />
-        </div>
-      </section>
-
-      <section class="section">
-        <div class="section-head">
-          <h2>Art-Directed Surfaces</h2>
-          <span class="section-code">03 / Retina Canvas + Offscreen Auto-Pause</span>
-        </div>
-
-        <div class="surface-grid">
-          <div class="surface-card">
-            <HairlineGrid variant="lines" cellSize={32} />
-            <div class="surface-meta">
-              <strong>HairlineGrid</strong>
-              <span>0.5px Retina-Linien & Nachbarschafts-Impuls</span>
-            </div>
+      <HorizontalReel label="Design-Prinzipien" itemWidth="min(80vw, 360px)">
+        <article class="reel-card">
+          <span class="reel-card-num">PRINZIP 01</span>
+          <div>
+            <h3>Compositor First</h3>
+            <p>
+              Scroll-Effekte laufen über native CSS Timelines auf `transform`, `scale` und
+              `clip-path` statt über Hauptthread-Listener.
+            </p>
           </div>
-
-          <div class="surface-card">
-            <TopoContours levels={9} resolution={14} accentEvery={4} />
-            <div class="surface-meta">
-              <strong>TopoContours</strong>
-              <span>Marching-Squares Höhenlinien in Echtzeit</span>
-            </div>
+        </article>
+        <article class="reel-card">
+          <span class="reel-card-num">PRINZIP 02</span>
+          <div>
+            <h3>Build-Time SSR</h3>
+            <p>
+              Text-Segmentierung (`Intl.Segmenter`), Zeilennummern und Zahlenformatierung passieren
+              beim Astro-Build ohne Layout-Shift.
+            </p>
           </div>
-
-          <div class="surface-card">
-            <DitherSurface pixelSize={3} speed={0.35} />
-            <div class="surface-meta">
-              <strong>DitherSurface</strong>
-              <span>8×8 Bayer Ordered Dithering (1-Bit Print-Ästhetik)</span>
-            </div>
+        </article>
+        <article class="reel-card">
+          <span class="reel-card-num">PRINZIP 03</span>
+          <div>
+            <h3>Native Semantik</h3>
+            <p>
+              `&lt;dialog closedby="any"&gt;`, `&lt;input type="range"&gt;` und Invoker-Commands
+              liefern Tastatur- und Screenreader-Support ab Werk.
+            </p>
           </div>
-
-          <div class="surface-card">
-            <FlockingSwarms height="100%" swarms={3} particlesPerSwarm={55} showControls={true} />
-            <div class="surface-meta">
-              <strong>FlockingSwarms</strong>
-              <span>Transparenter Murmuration-Schwarm + WCAG-Pause</span>
-            </div>
+        </article>
+        <article class="reel-card">
+          <span class="reel-card-num">PRINZIP 04</span>
+          <div>
+            <h3>Zero Visual Slop</h3>
+            <p>
+              Kartografische Linien, 1-Bit-Atkinson-Raster und adaptive Papier-/Carbon-Kontraste
+              statt generischer Neon-Glows.
+            </p>
           </div>
-        </div>
-      </section>
+        </article>
+      </HorizontalReel>
+    </section>
 
-      <section class="section">
-        <div class="section-head">
-          <h2>Editorial Sticky Stack</h2>
-          <span class="section-code">04 / StickyStack & StickyStackItem</span>
-        </div>
+    <section class="section">
+      <div class="section-head">
+        <h2>Editorial Sticky Stack & CodeFrame</h2>
+        <span class="section-code">05 / Integration in wenigen Zeilen</span>
+      </div>
 
-        <StickyStack>
-          <StickyStackItem index={0} title="Build-Time First" tag="Architektur">
-            Was zur Build-Zeit berechnet werden kann — wie Unicode-sicheres Wort- und
-            Zeichen-Splitting über <code>Intl.Segmenter</code> in <code>StaggerText</code> —
-            belastet niemals das Client-Bundle oder den First Contentful Paint.
+      <div class="two-col">
+        <StickyStack topOffset="5rem">
+          <StickyStackItem index={0} title="Einheitliche Imports" tag="DX">
+            Importiere gebündelt aus <code>@casoon/astro-components</code> oder einzeln als
+            Subpath wie <code>@casoon/astro-components/ImageDither</code>.
           </StickyStackItem>
-          <StickyStackItem index={1} title="Custom Elements statt ID-Kollisionen" tag="Lifecycle">
-            Jede interaktive Komponente kapselt ihren Zustand in einem eigenen Custom Element und
-            räumt Observer sowie Listener in <code>disconnectedCallback</code> sauber auf — ideal
-            für Astros <code>&lt;ClientRouter /&gt;</code>.
-          </StickyStackItem>
-          <StickyStackItem index={2} title="Adaptives Theming ohne Konfiguration" tag="CSS Tokens">
-            Über <code>light-dark()</code>, <code>color-mix()</code> und Live-Theme-Observer passen
-            sich selbst Canvas-Hintergründe verzögerungsfrei an Light- und Dark-Mode an.
+          <StickyStackItem index={1} title="Astro ClientRouter Ready" tag="View Transitions">
+            Wechsle oben zwischen <strong>Specimen</strong> und <strong>API & Docs</strong>: Alle
+            Custom Elements mounten und bereinigen ihre Observer nahtlos.
           </StickyStackItem>
         </StickyStack>
-      </section>
 
-      <footer>
-        <span>@casoon/astro-components — MIT License</span>
-        <span>Zero runtime dependencies · Astro 5 / 6 / 7</span>
-      </footer>
-    </main>
-
-    <script>
-      const btn = document.getElementById('theme-toggle');
-      const modes = ['auto', 'light', 'dark'] as const;
-      let idx = 0;
-
-      btn?.addEventListener('click', () => {
-        idx = (idx + 1) % modes.length;
-        const mode = modes[idx]!;
-        if (mode === 'auto') {
-          document.documentElement.removeAttribute('data-theme');
-        } else {
-          document.documentElement.setAttribute('data-theme', mode);
-        }
-        btn.textContent = `Theme: ${mode.charAt(0).toUpperCase() + mode.slice(1)}`;
-      });
-    </script>
-  </body>
-</html>
+        <CodeFrame code={quickExampleCode} title="src/pages/index.astro" lang="astro" />
+      </div>
+    </section>
+  </main>
+</BaseLayout>

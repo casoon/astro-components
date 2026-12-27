@@ -1,6 +1,6 @@
 {
   "name": "@casoon/astro-components",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Zero-dependency editorial, tactile & motion primitives for Astro — built on modern CSS, Custom Elements, and Retina Canvas.",
   "type": "module",
   "main": "./index.ts",
@@ -13,12 +13,17 @@
     "./FlockingSwarms": "./components/surface/FlockingSwarms.astro",
     "./BeforeAfter": "./components/media/BeforeAfter.astro",
     "./ImageZoom": "./components/media/ImageZoom.astro",
+    "./DetailLoupe": "./components/media/DetailLoupe.astro",
+    "./ImageDither": "./components/media/ImageDither.astro",
     "./ScrollMaskHero": "./components/section/ScrollMaskHero.astro",
     "./StickyStack": "./components/section/StickyStack.astro",
     "./StickyStackItem": "./components/section/StickyStackItem.astro",
+    "./HorizontalReel": "./components/section/HorizontalReel.astro",
     "./StaggerText": "./components/typography/StaggerText.astro",
     "./TabularMetric": "./components/typography/TabularMetric.astro",
     "./ReadingRuler": "./components/navigation/ReadingRuler.astro",
+    "./MagneticAction": "./components/interaction/MagneticAction.astro",
+    "./CodeFrame": "./components/editorial/CodeFrame.astro",
     "./CanvasGrid": "./components/grid/CanvasGrid.astro",
     "./BeforeAfterSlider": "./components/image/BeforeAfterSlider.astro",
     "./HeroSection": "./components/section/HeroSection.astro",
@@ -36,7 +41,8 @@
     "dev": "astro dev --root playground",
     "build": "astro check && astro check --root playground && astro build --root playground",
     "preview": "astro preview --root playground",
-    "check": "astro check && astro check --root playground"
+    "check": "astro check && astro check --root playground",
+    "test": "node --test tests/*.test.mjs"
   },
   "keywords": [
     "astro",
@@ -47,6 +53,7 @@
     "view-transitions",
     "custom-elements",
     "canvas",
+    "atkinson-dither",
     "dither",
     "typography",
     "zero-dependency"
@@ -63,7 +70,7 @@
   "bugs": {
     "url": "https://github.com/casoon/astro-components/issues"
   },
-  "homepage": "https://github.com/casoon/astro-components#readme",
+  "homepage": "https://casoon.github.io/astro-components/",
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "astro": "^7.5.3",
