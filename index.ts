@@ -9,17 +9,20 @@ export { default as BeforeAfter } from './components/media/BeforeAfter.astro';
 export { default as ImageZoom } from './components/media/ImageZoom.astro';
 export { default as DetailLoupe } from './components/media/DetailLoupe.astro';
 export { default as ImageDither } from './components/media/ImageDither.astro';
+export { default as HotspotStage } from './components/media/HotspotStage.astro';
 
 // Editorial Sections & Layout
 export { default as ScrollMaskHero } from './components/section/ScrollMaskHero.astro';
 export { default as StickyStack } from './components/section/StickyStack.astro';
 export { default as StickyStackItem } from './components/section/StickyStackItem.astro';
 export { default as HorizontalReel } from './components/section/HorizontalReel.astro';
+export { default as MarqueeTicker } from './components/section/MarqueeTicker.astro';
 
-// Typography, Code & Interaction
+// Typography, Navigation, Code & Interaction
 export { default as StaggerText } from './components/typography/StaggerText.astro';
 export { default as TabularMetric } from './components/typography/TabularMetric.astro';
 export { default as ReadingRuler } from './components/navigation/ReadingRuler.astro';
+export { default as TableOfContents } from './components/navigation/TableOfContents.astro';
 export { default as MagneticAction } from './components/interaction/MagneticAction.astro';
 export { default as CodeFrame } from './components/editorial/CodeFrame.astro';
 

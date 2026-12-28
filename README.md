@@ -2,11 +2,15 @@
 
 Präzise, leichtgewichtige **Editorial-, Media- und Surface-Komponenten für Astro** — komplett **ohne Runtime-Dependencies**.
 
+- **Live Specimen & Interaktive API-Doku:** https://casoon.github.io/astro-components/
+- **AI / LLM-Spezifikation (`llms.txt`):** https://casoon.github.io/astro-components/llms.txt
+
 Statt generischer Glow-Effekte oder schwerer JS-Animationsbibliotheken setzt `@casoon/astro-components` konsequent auf moderne Browser-Standards:
-- **CSS Scroll-Driven Animations** (`animation-timeline: scroll()` / `view()`) auf dem Compositor-Thread
+- **CSS Scroll-Driven Animations** (`animation-timeline: scroll()` / `view()`) & **CSS Scrollspy** (`scroll-target-group: auto`)
+- **Popover API & CSS Anchor Positioning** (`popover="auto"` + `position-area`)
 - **Native Custom Elements** (mehrfach pro Seite nutzbar, keine ID-Kollisionen, kompatibel mit Astros `<ClientRouter />`)
 - **Build-Time-Typografie & Code-Gutter** über `Intl.Segmenter` im Astro-Frontmatter (0 Byte Layout-Shift)
-- **Optische Media-Tools & 1-Bit Bill-Atkinson-Dithering** (`ImageDither`, `DetailLoupe`, `BeforeAfter`, `ImageZoom`)
+- **Optische Media-Tools & 1-Bit Bill-Atkinson-Dithering** (`ImageDither`, `DetailLoupe`, `HotspotStage`, `BeforeAfter`, `ImageZoom`)
 - **Retina-kalibrierte Canvas-Surfaces** (`devicePixelRatio`, `ResizeObserver`, automatisches Pausieren außerhalb des Viewports via `IntersectionObserver` und volle `prefers-reduced-motion`-Unterstützung)
 - **Adaptives Light/Dark-Theming** via `light-dark()`, `currentColor` und `--casoon-accent`
 
@@ -20,7 +24,7 @@ pnpm add @casoon/astro-components
 
 Unterstützt **Astro 5, 6 und 7**.
 
-## Alle 15 Komponenten
+## Alle 18 Komponenten
 
 | Kategorie | Komponente | Beschreibung |
 | :--- | :--- | :--- |
@@ -32,12 +36,15 @@ Unterstützt **Astro 5, 6 und 7**.
 | **Media** | `ImageZoom` | Bild-Lightbox auf Basis von `<dialog closedby="any">` & View Transitions API |
 | **Media** | `DetailLoupe` | Optische Präzisions-Lupe mit Fadenkreuz-HUD & Pfeiltasten-Steuerung |
 | **Media** | `ImageDither` | Echtes 1-Bit Bill-Atkinson- & Bayer-Dithering für Fotos (adaptiv für Light/Dark) |
+| **Media** | `HotspotStage` | Interaktive Bild-Pins über native Popover API & CSS Anchor Positioning |
 | **Sections** | `ScrollMaskHero` | Scroll-gekoppelte Hero-Blende (`view-timeline`) mit Media- & Content-Slots |
 | **Sections** | `StickyStack` / `StickyStackItem` | Gestapelte Editorial-Kapitelkarten mit Tabular-Index |
 | **Sections** | `HorizontalReel` | Horizontale Scroll-Snap-Galerie mit nativer CSS-Scroll-Fade-Maske & Live-Zähler |
+| **Sections** | `MarqueeTicker` | Compositor-Endlos-Laufband mit Hover-Stopp & WCAG-Pause-Steuerung |
 | **Typography** | `StaggerText` | Build-Time Wort-/Zeichen-Splitting (`Intl.Segmenter`) mit Baseline-Masken-Reveal |
 | **Typography** | `TabularMetric` | Schweizer Kennzahlen-Anzeige (`tabular-nums`) mit sanftem Viewport-Count-Up |
 | **Navigation** | `ReadingRuler` | Kalibrierter Scroll-Fortschritts-Maßstab am Viewport-Rand |
+| **Navigation** | `TableOfContents` | Scrollspy-Gliederung für Astros `MarkdownHeading[]` via CSS `scroll-target-group` |
 | **Interaction** | `MagneticAction` | Gedämpfte physische Cursor-Anziehung für primäre Buttons & Links |
 | **Editorial** | `CodeFrame` | Technischer Code-Block mit Tabular-Zeilennummern & Invoker-Copy-Button |
 
@@ -74,11 +81,9 @@ import finalImg from '../assets/final.jpg';
 <ImageDither src="/portrait.jpg" algorithm="atkinson" revealOnHover={true} />
 ```
 
-Alle Props und Beispiele findest du in [docs/COMPONENTS.md](docs/COMPONENTS.md).
+Alle Props und Beispiele findest du in [docs/COMPONENTS.md](docs/COMPONENTS.md) sowie interaktiv unter https://casoon.github.io/astro-components/docs/.
 
 ## Theming
-
-Alle Komponenten passen sich automatisch an `color-scheme: light dark` an. Über eine einzige CSS-Variable lässt sich die Akzentfarbe global oder pro Sektion überschreiben:
 
 ```css
 :root {

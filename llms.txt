@@ -1,0 +1,82 @@
+# @casoon/astro-components (v1.2)
+
+> Zero-dependency editorial, optical, and Retina-canvas UI primitives for Astro 5, 6, and 7. Built on native CSS Scroll-Driven Animations, Custom Elements, Popover + Anchor Positioning, View Transitions, and Build-Time SSR.
+
+- Repository: https://github.com/casoon/astro-components
+- Live Specimen & Docs: https://casoon.github.io/astro-components/
+- Package: `@casoon/astro-components` (ESM, TypeScript, 0 runtime dependencies)
+
+## Imports
+
+Named barrel imports or individual subpath imports:
+
+```astro
+---
+import {
+  // Surfaces (Retina Canvas, ResizeObserver, IntersectionObserver auto-pause)
+  HairlineGrid,
+  TopoContours,
+  DitherSurface,
+  FlockingSwarms,
+  // Media & Optical Inspection
+  BeforeAfter,
+  ImageZoom,
+  DetailLoupe,
+  ImageDither,
+  HotspotStage,
+  // Editorial Sections & Layout
+  ScrollMaskHero,
+  StickyStack,
+  StickyStackItem,
+  HorizontalReel,
+  MarqueeTicker,
+  // Typography, Navigation, Code & Interaction
+  StaggerText,
+  TabularMetric,
+  ReadingRuler,
+  TableOfContents,
+  MagneticAction,
+  CodeFrame,
+} from '@casoon/astro-components';
+---
+```
+
+## Global Theming
+
+All CSS and Canvas components adapt automatically to `color-scheme: light dark` and live theme switches (`data-theme` / `class` on `<html>`). Customize the accent token:
+
+```css
+:root {
+  color-scheme: light dark;
+  --casoon-accent: light-dark(#c2410c, #fb923c);
+}
+```
+
+## Component Signatures
+
+### Surfaces
+- `<HairlineGrid variant="lines" | "crosshairs" | "dots" cellSize={36} fadeSpeed={0.024} neighbors={3} vignette={true} />` (position inside a `position: relative` container)
+- `<TopoContours levels={9} resolution={14} speed={0.16} scale={0.0045} accentEvery={4} height="100%" />`
+- `<DitherSurface pixelSize={3} speed={0.35} contrast={1.2} bias={-0.08} accent={false} height="100%" />`
+- `<FlockingSwarms swarms={3} particlesPerSwarm={70} speed={1} trail={0.76} height="420px" showControls={false} />`
+
+### Media & Optical Inspection
+- `<BeforeAfter before="/a.jpg" after="/b.jpg" altBefore="Before" altAfter="After" initial={50} orientation="horizontal" | "vertical" aspectRatio="16 / 10">` — also accepts `<Image slot="before" ... />` and `<Image slot="after" ... />`.
+- `<ImageZoom src="/img.jpg" zoomSrc="/img-hd.jpg" alt="..." caption="..." />` — or pass default `<slot />` with Astro `<Image />`. Uses `<dialog closedby="any">` + View Transitions API.
+- `<DetailLoupe src="/img.jpg" zoomSrc="/img-hd.jpg" alt="..." zoom={2.5} lensSize={168} shape="circle" | "square" caption="..." />` — keyboard & pointer accessible magnification lens.
+- `<ImageDither src="/photo.jpg" alt="..." algorithm="atkinson" | "bayer" pixelSize={2} contrast={1.15} brightness={0} accent={false} revealOnHover={true} caption="..." />` — 1-bit halftone print plate reactive to Light/Dark mode.
+- `<HotspotStage src="/diagram.jpg" alt="..." pins={[{ x: 35, y: 48, label: "Optics", detail: "...", code: "01" }]} caption="..." />` — native `popover="auto"` + CSS Anchor Positioning (`position-area`).
+
+### Editorial Sections & Layout
+- `<ScrollMaskHero kicker="..." title="..." subtitle="..." scrollHeight="200vh" initialInset="14% 18% round 16px">` — accepts `slot="media"` and default `<slot />`.
+- `<StickyStack topOffset="5.5rem" stepOffset="1.35rem"><StickyStackItem index={0} title="..." tag="...">...</StickyStackItem></StickyStack>`
+- `<HorizontalReel label="Gallery" itemWidth="min(82vw, 420px)" gap="1.25rem">...slides...</HorizontalReel>`
+- `<MarqueeTicker items={["Item A", "Item B"]} duration={28} direction="left" | "right" pauseOnHover={true} showControls={true} />`
+
+### Typography, Navigation, Code & Interaction
+- `<StaggerText text="..." as="h1" | "h2" | "p" by="words" | "chars" locale="de" staggerMs={32} delayMs={0} />` — build-time `Intl.Segmenter` splitting with zero client layout shift.
+- `<TabularMetric value={120} decimals={0} prefix="" suffix="fps" label="..." meta="..." animate={true} />`
+- `<ReadingRuler position="top" | "bottom" variant="ticks" | "hairline" label="..." />`
+- `<TableOfContents headings={headings} title="Inhalt" minDepth={2} maxDepth={3} targetSelector="main" />` — compatible with Astro `MarkdownHeading[]` or client auto-discovery.
+- `<MagneticAction strength={0.26} maxShift={14}><a href="...">...</a></MagneticAction>`
+- `<CodeFrame code={str} title="index.astro" lang="astro" lineNumbers={true} />`

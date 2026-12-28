@@ -1,0 +1,38 @@
+# @casoon/astro-components (v1.2)
+
+> Zero-dependency editorial, optical, and Retina-canvas UI primitives for Astro 5, 6, and 7. Built on native CSS Scroll-Driven Animations, Custom Elements, Popover + Anchor Positioning, View Transitions, and Build-Time SSR.
+
+- Repository: https://github.com/casoon/astro-components
+- Live Specimen & Docs: https://casoon.github.io/astro-components/
+- Package: `@casoon/astro-components` (ESM, TypeScript, 0 runtime dependencies)
+
+## Imports
+
+```astro
+---
+import {
+  HairlineGrid,
+  TopoContours,
+  DitherSurface,
+  FlockingSwarms,
+  BeforeAfter,
+  ImageZoom,
+  DetailLoupe,
+  ImageDither,
+  HotspotStage,
+  ScrollMaskHero,
+  StickyStack,
+  StickyStackItem,
+  HorizontalReel,
+  MarqueeTicker,
+  StaggerText,
+  TabularMetric,
+  ReadingRuler,
+  TableOfContents,
+  MagneticAction,
+  CodeFrame,
+} from '@casoon/astro-components';
+---
+```
+
+See https://casoon.github.io/astro-components/docs/ for full interactive documentation and copyable snippets.

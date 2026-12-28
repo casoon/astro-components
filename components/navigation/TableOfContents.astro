@@ -1,0 +1,229 @@
+---
+export interface TocHeading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+export interface Props {
+  /** Astro Markdown/MDX headings array ({ depth, slug, text }[]). If omitted, discovers headings inside targetSelector on the client. */
+  headings?: TocHeading[];
+  /** Visible outline heading (default: "Inhalt") */
+  title?: string;
+  /** Minimum heading depth included (default: 2) */
+  minDepth?: number;
+  /** Maximum heading depth included (default: 3) */
+  maxDepth?: number;
+  /** CSS selector scanned when headings prop is omitted (default: "main") */
+  targetSelector?: string;
+  class?: string;
+}
+
+const {
+  headings = [],
+  title = 'Inhalt',
+  minDepth = 2,
+  maxDepth = 3,
+  targetSelector = 'main',
+  class: className = '',
+} = Astro.props;
+
+const filtered = headings.filter((h) => h.depth >= minDepth && h.depth <= maxDepth);
+---
+
+<casoon-toc
+  class:list={['casoon-toc', className]}
+  data-target={targetSelector}
+  data-min-depth={minDepth}
+  data-max-depth={maxDepth}
+>
+  <nav class="toc-nav" aria-label={title}>
+    {title && <p class="toc-title">{title}</p>}
+    <ol class="toc-list">
+      {
+        filtered.map((h) => (
+          <li class:list={['toc-item', `depth-${h.depth}`]}>
+            <a class="toc-link" href={`#${h.slug}`}>
+              {h.text}
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
+</casoon-toc>
+
+<style>
+  .casoon-toc {
+    display: block;
+  }
+
+  .toc-nav {
+    scroll-target-group: auto;
+  }
+
+  .toc-title {
+    margin: 0 0 0.75rem;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: color-mix(in oklab, currentColor 58%, transparent);
+  }
+
+  .toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-inline-start: 1px solid color-mix(in oklab, currentColor 14%, transparent);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .toc-item {
+    margin: 0;
+  }
+
+  .toc-link {
+    display: block;
+    padding: 0.35rem 0.85rem;
+    margin-inline-start: -1px;
+    border-inline-start: 2px solid transparent;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    text-decoration: none;
+    color: color-mix(in oklab, currentColor 64%, transparent);
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .toc-item.depth-3 .toc-link {
+    padding-inline-start: 1.55rem;
+    font-size: 0.8rem;
+  }
+
+  .toc-link:hover {
+    color: currentColor;
+  }
+
+  .toc-link:focus-visible {
+    outline: 2px solid var(--casoon-accent, #c2410c);
+    outline-offset: -2px;
+    border-radius: 3px;
+  }
+
+  /* Combine native :target-current and JS fallback class inside :is() so older parsers retain the rule */
+  .toc-nav :global(a:is(:target-current, .target-current)) {
+    color: currentColor;
+    font-weight: 600;
+    border-inline-start-color: var(--casoon-accent, #c2410c);
+  }
+</style>
+
+<script>
+  class CasoonToc extends HTMLElement {
+    #cleanup: (() => void) | null = null;
+
+    connectedCallback() {
+      if (this.#cleanup) return;
+
+      const nav = this.querySelector<HTMLElement>('.toc-nav');
+      const list = this.querySelector<HTMLOListElement>('.toc-list');
+      if (!nav || !list) return;
+
+      const targetSel = this.dataset.target || 'main';
+      const minD = Number(this.dataset.minDepth) || 2;
+      const maxD = Number(this.dataset.maxDepth) || 3;
+
+      // Auto-discover headings if none were passed at build time
+      if (list.children.length === 0) {
+        const container = document.querySelector(targetSel);
+        if (container) {
+          const selectors: string[] = [];
+          for (let d = minD; d <= maxD; d++) selectors.push(`h${d}[id]`);
+          const nodes = container.querySelectorAll<HTMLElement>(selectors.join(','));
+          nodes.forEach((h) => {
+            const depth = Number(h.tagName.slice(1));
+            const li = document.createElement('li');
+            li.className = `toc-item depth-${depth}`;
+            const a = document.createElement('a');
+            a.className = 'toc-link';
+            a.href = `#${h.id}`;
+            a.textContent = h.textContent?.trim() || h.id;
+            li.append(a);
+            list.append(li);
+          });
+        }
+      }
+
+      const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'));
+      const targets = links
+        .map((a) => {
+          const id = decodeURIComponent(a.getAttribute('href')!.slice(1));
+          const el = document.getElementById(id);
+          if (el && !el.hasAttribute('tabindex')) {
+            el.setAttribute('tabindex', '-1');
+          }
+          return el;
+        })
+        .filter((el): el is HTMLElement => el !== null);
+
+      if (links.length === 0 || targets.length === 0) return;
+
+      const supportsNativeGroup = CSS.supports('scroll-target-group: auto');
+
+      if (supportsNativeGroup) {
+        const syncAria = () => {
+          let matched: HTMLAnchorElement | null = null;
+          try {
+            matched = nav.querySelector<HTMLAnchorElement>('a:target-current');
+          } catch {
+            matched = null;
+          }
+          for (const link of links) {
+            if (link === matched) {
+              link.setAttribute('aria-current', 'true');
+            } else {
+              link.removeAttribute('aria-current');
+            }
+          }
+        };
+
+        syncAria();
+        const onScrollEnd = () => syncAria();
+        document.addEventListener('scrollend', onScrollEnd, { passive: true });
+        this.#cleanup = () => document.removeEventListener('scrollend', onScrollEnd);
+      } else {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              const activeId = entry.target.getAttribute('id');
+              for (const link of links) {
+                const isMatch = link.getAttribute('href') === `#${activeId}`;
+                link.classList.toggle('target-current', isMatch);
+                if (isMatch) {
+                  link.setAttribute('aria-current', 'true');
+                } else {
+                  link.removeAttribute('aria-current');
+                }
+              }
+            }
+          },
+          { rootMargin: '-20% 0px -65% 0px', threshold: 0 }
+        );
+
+        targets.forEach((t) => observer.observe(t));
+        this.#cleanup = () => observer.disconnect();
+      }
+    }
+
+    disconnectedCallback() {
+      this.#cleanup?.();
+      this.#cleanup = null;
+    }
+  }
+
+  if (!customElements.get('casoon-toc')) {
+    customElements.define('casoon-toc', CasoonToc);
+  }
+</script>

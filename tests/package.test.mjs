@@ -21,7 +21,7 @@ function listAstroFiles(dir) {
   return results;
 }
 
-test('package.json has zero runtime dependencies and valid subpath exports', () => {
+test('package.json has zero runtime dependencies, valid subpath exports, and ships llms.txt + CHANGELOG', () => {
   assert.equal(pkg.dependencies, undefined, 'Library must remain zero-dependency at runtime');
   assert.ok(pkg.exports && typeof pkg.exports === 'object', 'package.json must define exports');
 
@@ -30,9 +30,12 @@ test('package.json has zero runtime dependencies and valid subpath exports', () 
     const resolved = path.join(rootDir, target);
     assert.ok(fs.existsSync(resolved), `Export "${subpath}" points to missing file: ${target}`);
   }
+
+  assert.ok(fs.existsSync(path.join(rootDir, 'llms.txt')), 'llms.txt must exist at package root');
+  assert.ok(fs.existsSync(path.join(rootDir, 'CHANGELOG.md')), 'CHANGELOG.md must exist at package root');
 });
 
-test('index.ts barrel exports all 15 modern components and 4 v0.3 compatibility aliases', () => {
+test('index.ts barrel exports all 18 modern components and 4 v0.3 compatibility aliases', () => {
   const expectedExports = [
     'HairlineGrid',
     'TopoContours',
@@ -42,13 +45,16 @@ test('index.ts barrel exports all 15 modern components and 4 v0.3 compatibility 
     'ImageZoom',
     'DetailLoupe',
     'ImageDither',
+    'HotspotStage',
     'ScrollMaskHero',
     'StickyStack',
     'StickyStackItem',
     'HorizontalReel',
+    'MarqueeTicker',
     'StaggerText',
     'TabularMetric',
     'ReadingRuler',
+    'TableOfContents',
     'MagneticAction',
     'CodeFrame',
     // Legacy v0.3 aliases
@@ -69,7 +75,7 @@ test('index.ts barrel exports all 15 modern components and 4 v0.3 compatibility 
 
 test('all .astro components avoid invalid directives and hardcoded static element IDs', () => {
   const astroFiles = listAstroFiles(path.join(rootDir, 'components'));
-  assert.ok(astroFiles.length >= 19, `Expected >= 19 component files, found ${astroFiles.length}`);
+  assert.ok(astroFiles.length >= 22, `Expected >= 22 component files, found ${astroFiles.length}`);
 
   for (const file of astroFiles) {
     const content = fs.readFileSync(file, 'utf8');
@@ -95,24 +101,30 @@ test('all .astro components avoid invalid directives and hardcoded static elemen
   }
 });
 
-test('built playground static pages render all interactive custom elements cleanly', () => {
+test('built playground static pages render all 18 interactive primitives cleanly', () => {
   const distIndex = path.join(rootDir, 'playground', 'dist', 'index.html');
   const distDocs = path.join(rootDir, 'playground', 'dist', 'docs', 'index.html');
+  const distLlms = path.join(rootDir, 'playground', 'dist', 'llms.txt');
 
   assert.ok(fs.existsSync(distIndex), 'playground/dist/index.html should exist after build');
   assert.ok(fs.existsSync(distDocs), 'playground/dist/docs/index.html should exist after build');
+  assert.ok(fs.existsSync(distLlms), 'playground/dist/llms.txt should be copied from public/');
 
-  const html = fs.readFileSync(distIndex, 'utf8');
-  const expectedCustomElements = [
+  const specimenHtml = fs.readFileSync(distIndex, 'utf8');
+  const docsHtml = fs.readFileSync(distDocs, 'utf8');
+
+  const expectedSpecimenMarkers = [
     '<casoon-reading-ruler',
     '<casoon-hairline-grid',
     '<casoon-stagger-text',
     '<casoon-tabular-metric',
+    '<casoon-marquee-ticker',
     '<casoon-scroll-mask-hero',
     '<casoon-before-after',
     '<casoon-image-zoom',
     '<casoon-detail-loupe',
     '<casoon-image-dither',
+    'popover="auto"',
     '<casoon-topo-contours',
     '<casoon-dither-surface',
     '<casoon-flocking-swarms',
@@ -121,7 +133,9 @@ test('built playground static pages render all interactive custom elements clean
     '<casoon-code-frame',
   ];
 
-  for (const tag of expectedCustomElements) {
-    assert.ok(html.includes(tag), `Built specimen HTML is missing ${tag}`);
+  for (const marker of expectedSpecimenMarkers) {
+    assert.ok(specimenHtml.includes(marker), `Built specimen HTML is missing ${marker}`);
   }
+
+  assert.ok(docsHtml.includes('<casoon-toc'), 'Built docs HTML is missing <casoon-toc>');
 });

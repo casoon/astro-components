@@ -1,9 +1,10 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { StaggerText, CodeFrame } from '@casoon/astro-components';
+import { StaggerText, CodeFrame, TableOfContents } from '@casoon/astro-components';
 
 const groups = [
   {
+    id: 'surfaces',
     category: '01 / Surfaces (Retina Canvas)',
     items: [
       {
@@ -33,6 +34,7 @@ const groups = [
     ],
   },
   {
+    id: 'media',
     category: '02 / Media & Optische Inspektion',
     items: [
       {
@@ -59,9 +61,16 @@ const groups = [
         props: 'src | alt | algorithm="atkinson" | pixelSize={2} | contrast={1.15} | revealOnHover={true}',
         snippet: `<ImageDither src="/portrait.jpg" algorithm="atkinson" pixelSize={2} revealOnHover={true} />`,
       },
+      {
+        name: 'HotspotStage',
+        summary: 'Interaktive Bild-Annotationen auf Basis der nativen Popover API (popover="auto") und CSS Anchor Positioning.',
+        props: 'src | alt | pins={[{ x, y, label, detail, code }]} | caption',
+        snippet: `<HotspotStage\n  src="/diagram.jpg"\n  pins={[{ x: 42, y: 35, label: 'Sensor', detail: 'Kalibriert auf 0.02mm' }]}\n/>`,
+      },
     ],
   },
   {
+    id: 'sections',
     category: '03 / Editorial Sections & Layout',
     items: [
       {
@@ -71,8 +80,8 @@ const groups = [
         snippet: `<ScrollMaskHero kicker="Ausgabe 04" title="Architektur der Stille.">\n  <Image slot="media" src={heroImg} alt="" />\n</ScrollMaskHero>`,
       },
       {
-        name: 'StickyStack & StickyStackItem',
-        summary: 'Gestapelte Kapitelkarten mit fortlaufendem Tabular-Index (01, 02, 03).',
+        name: 'StickyStack',
+        summary: 'Gestapelte Kapitelkarten (StickyStack + StickyStackItem) mit fortlaufendem Tabular-Index (01, 02, 03).',
         props: 'topOffset="5.5rem" | stepOffset="1.35rem" — Item: index | code | title | tag',
         snippet: `<StickyStack>\n  <StickyStackItem index={0} title="Konzept" tag="01">Inhalt …</StickyStackItem>\n  <StickyStackItem index={1} title="System" tag="02">Inhalt …</StickyStackItem>\n</StickyStack>`,
       },
@@ -82,10 +91,17 @@ const groups = [
         props: 'label="Galerie" | itemWidth="min(82vw, 420px)" | gap="1.25rem"',
         snippet: `<HorizontalReel label="Fallstudien">\n  <article>Slide 1</article>\n  <article>Slide 2</article>\n</HorizontalReel>`,
       },
+      {
+        name: 'MarqueeTicker',
+        summary: 'Compositor-beschleunigtes Endlos-Laufband mit Hover-Stopp, WCAG-Pause-Button und Reduced-Motion-Fallback.',
+        props: 'items={[]} | duration={28} | direction="left" | pauseOnHover={true} | showControls={true}',
+        snippet: `<MarqueeTicker items={['Astro 7', 'Zero Deps', 'Custom Elements']} duration={24} />`,
+      },
     ],
   },
   {
-    category: '04 / Typografie, Code & Interaktion',
+    id: 'typography',
+    category: '04 / Typografie, Navigation, Code & Interaktion',
     items: [
       {
         name: 'StaggerText',
@@ -106,6 +122,12 @@ const groups = [
         snippet: `<ReadingRuler position="top" variant="ticks" label="Kapitel 01" />`,
       },
       {
+        name: 'TableOfContents',
+        summary: 'Scrollspy-Gliederung für Astros MarkdownHeading[] (oder Auto-Scan) via CSS scroll-target-group: auto.',
+        props: 'headings={[]} | title="Inhalt" | minDepth={2} | maxDepth={3} | targetSelector="main"',
+        snippet: `<TableOfContents headings={headings} title="Auf dieser Seite" />`,
+      },
+      {
         name: 'MagneticAction',
         summary: 'Gedämpfte physische Cursor-Anziehung für Buttons und Links (nur pointer: fine & reduced-motion-safe).',
         props: 'strength={0.26} | maxShift={14}',
@@ -119,6 +141,18 @@ const groups = [
       },
     ],
   },
+];
+
+const tocHeadings = [
+  { depth: 2, slug: 'theming', text: '00 / Globales Theming' },
+  ...groups.flatMap((g) => [
+    { depth: 2, slug: g.id, text: g.category },
+    ...g.items.map((item) => ({
+      depth: 3,
+      slug: item.name.toLowerCase(),
+      text: item.name,
+    })),
+  ]),
 ];
 
 const themingCss = `:root {
@@ -157,9 +191,35 @@ const themingCss = `:root {
       line-height: 1.6;
     }
 
+    .docs-layout {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 2.5rem;
+      align-items: start;
+    }
+
+    .docs-sidebar {
+      position: sticky;
+      top: 5.25rem;
+      padding: 2.5rem 0;
+      max-height: calc(100svh - 6rem);
+      overflow-y: auto;
+    }
+
+    @media (max-width: 900px) {
+      .docs-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .docs-sidebar {
+        display: none;
+      }
+    }
+
     .group-section {
-      padding: 3rem 0;
+      padding: 2.75rem 0;
       border-bottom: 1px solid color-mix(in oklab, currentColor 11%, transparent);
+      scroll-margin-top: 5.5rem;
     }
 
     .group-heading {
@@ -174,18 +234,19 @@ const themingCss = `:root {
     .spec-list {
       display: flex;
       flex-direction: column;
-      gap: 2rem;
+      gap: 1.75rem;
     }
 
     .spec-card {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
       gap: 1.5rem;
       padding: 1.5rem;
       border-radius: 12px;
       background: var(--surface);
       border: 1px solid color-mix(in oklab, currentColor 12%, transparent);
       align-items: start;
+      scroll-margin-top: 5.5rem;
     }
 
     .spec-card h3 {
@@ -213,50 +274,58 @@ const themingCss = `:root {
     }
   </style>
 
-  <main class="container">
+  <div class="container">
     <header class="docs-hero">
-      <p class="docs-eyebrow">Technische Referenz · v1.1</p>
+      <p class="docs-eyebrow">Technische Referenz · v1.2</p>
       <StaggerText as="h1" class="docs-title" text="Komponenten-API & Theming" />
       <p class="docs-lead">
-        Alle 15 Komponenten sind frei von externen Laufzeit-Abhängigkeiten, vollständig
+        Alle 18 Komponenten sind frei von externen Laufzeit-Abhängigkeiten, vollständig
         TypeScript-typisiert und sowohl über <code>@casoon/astro-components</code> als auch als
-        Einzel-Subpath importierbar.
+        Einzel-Subpath importierbar. Die Seitenleiste nutzt live <code>&lt;TableOfContents /&gt;</code>.
       </p>
     </header>
 
-    <section class="group-section">
-      <h2 class="group-heading">00 / Globales Theming</h2>
-      <div class="spec-card">
-        <div>
-          <h3>CSS Color-Scheme & Accent Token</h3>
-          <p class="spec-summary">
-            Sämtliche CSS- und Canvas-Komponenten lesen <code>currentColor</code> sowie
-            <code>--casoon-accent</code> live aus und reagieren automatisch auf System- oder
-            <code>data-theme</code>-Wechsel.
-          </p>
-        </div>
-        <CodeFrame code={themingCss} title="global.css" lang="css" />
-      </div>
-    </section>
+    <div class="docs-layout">
+      <aside class="docs-sidebar">
+        <TableOfContents headings={tocHeadings} title="Auf dieser Seite" />
+      </aside>
 
-    {
-      groups.map((group) => (
-        <section class="group-section">
-          <h2 class="group-heading">{group.category}</h2>
-          <div class="spec-list">
-            {group.items.map((item) => (
-              <article class="spec-card" id={item.name.toLowerCase()}>
-                <div>
-                  <h3>{item.name}</h3>
-                  <p class="spec-summary">{item.summary}</p>
-                  <p class="spec-props">{item.props}</p>
-                </div>
-                <CodeFrame code={item.snippet} title={`${item.name}.astro`} lang="astro" />
-              </article>
-            ))}
+      <main>
+        <section class="group-section" id="theming">
+          <h2 class="group-heading">00 / Globales Theming</h2>
+          <div class="spec-card">
+            <div>
+              <h3>CSS Color-Scheme & Accent Token</h3>
+              <p class="spec-summary">
+                Sämtliche CSS- und Canvas-Komponenten lesen <code>currentColor</code> sowie
+                <code>--casoon-accent</code> live aus und reagieren automatisch auf System- oder
+                <code>data-theme</code>-Wechsel.
+              </p>
+            </div>
+            <CodeFrame code={themingCss} title="global.css" lang="css" />
           </div>
         </section>
-      ))
-    }
-  </main>
+
+        {
+          groups.map((group) => (
+            <section class="group-section" id={group.id}>
+              <h2 class="group-heading">{group.category}</h2>
+              <div class="spec-list">
+                {group.items.map((item) => (
+                  <article class="spec-card" id={item.name.toLowerCase()}>
+                    <div>
+                      <h3>{item.name}</h3>
+                      <p class="spec-summary">{item.summary}</p>
+                      <p class="spec-props">{item.props}</p>
+                    </div>
+                    <CodeFrame code={item.snippet} title={`${item.name}.astro`} lang="astro" />
+                  </article>
+                ))}
+              </div>
+            </section>
+          ))
+        }
+      </main>
+    </div>
+  </div>
 </BaseLayout>

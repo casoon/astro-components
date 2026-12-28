@@ -1,0 +1,227 @@
+---
+export interface Props {
+  /** Convenience array of text labels (alternatively pass rich elements via default <slot />) */
+  items?: string[];
+  /** Duration of one seamless cycle in seconds (default: 28) */
+  duration?: number;
+  /** Scroll direction */
+  direction?: 'left' | 'right';
+  /** Separator character rendered between items array entries (default: "·") */
+  separator?: string;
+  /** Pause motion on pointer hover or keyboard focus (default: true) */
+  pauseOnHover?: boolean;
+  /** Render accessible keyboard Pause/Play control per WCAG 2.2.2 (default: true) */
+  showControls?: boolean;
+  /** Accessible label for the ticker region */
+  label?: string;
+  class?: string;
+}
+
+const {
+  items = [],
+  duration = 28,
+  direction = 'left',
+  separator = '·',
+  pauseOnHover = true,
+  showControls = true,
+  label = 'Laufband',
+  class: className = '',
+} = Astro.props;
+
+const hasSlot = Astro.slots.has('default');
+---
+
+<casoon-marquee-ticker
+  class:list={['casoon-marquee', { 'pause-on-hover': pauseOnHover }, className]}
+  style={`--marquee-duration:${duration}s;--marquee-dir:${direction === 'right' ? 'reverse' : 'normal'};`}
+>
+  <div class="marquee-shell" role="region" aria-label={label}>
+    <div class="marquee-viewport">
+      <div class="marquee-rail">
+        <div class="marquee-group">
+          {
+            hasSlot ? (
+              <slot />
+            ) : (
+              items.map((item) => (
+                <span class="marquee-item">
+                  <span>{item}</span>
+                  <span class="marquee-sep" aria-hidden="true">{separator}</span>
+                </span>
+              ))
+            )
+          }
+        </div>
+        {
+          !hasSlot && items.length > 0 && (
+            <div class="marquee-group" aria-hidden="true">
+              {items.map((item) => (
+                <span class="marquee-item">
+                  <span>{item}</span>
+                  <span class="marquee-sep">{separator}</span>
+                </span>
+              ))}
+            </div>
+          )
+        }
+      </div>
+    </div>
+
+    {
+      showControls && (
+        <button type="button" class="marquee-toggle" data-action="toggle">
+          Pause
+        </button>
+      )
+    }
+  </div>
+</casoon-marquee-ticker>
+
+<style>
+  .casoon-marquee {
+    display: block;
+    width: 100%;
+    border-block: 1px solid color-mix(in oklab, currentColor 12%, transparent);
+    padding-block: 0.75rem;
+  }
+
+  .marquee-shell {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+  }
+
+  .marquee-viewport {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    mask-image: linear-gradient(to right, transparent 0, #000 3rem, #000 calc(100% - 3rem), transparent 100%);
+  }
+
+  .marquee-rail {
+    display: flex;
+    width: max-content;
+  }
+
+  .marquee-group {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .marquee-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.35rem;
+    padding-inline-end: 1.35rem;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .marquee-sep {
+    color: var(--casoon-accent, #c2410c);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes casoon-marquee-slide {
+      from {
+        transform: translate3d(0, 0, 0);
+      }
+      to {
+        transform: translate3d(-50%, 0, 0);
+      }
+    }
+
+    .marquee-rail {
+      animation: casoon-marquee-slide var(--marquee-duration, 28s) linear infinite;
+      animation-direction: var(--marquee-dir, normal);
+    }
+
+    .casoon-marquee.pause-on-hover .marquee-viewport:hover .marquee-rail,
+    .casoon-marquee.pause-on-hover .marquee-viewport:focus-within .marquee-rail,
+    .casoon-marquee.is-paused .marquee-rail {
+      animation-play-state: paused;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .marquee-viewport {
+      overflow-x: auto;
+      mask-image: none;
+    }
+
+    .marquee-group[aria-hidden='true'] {
+      display: none;
+    }
+
+    .marquee-toggle {
+      display: none;
+    }
+  }
+
+  .marquee-toggle {
+    flex: none;
+    min-inline-size: 28px;
+    min-block-size: 26px;
+    padding: 0.2rem 0.55rem;
+    border-radius: 6px;
+    border: 1px solid color-mix(in oklab, currentColor 18%, transparent);
+    background: transparent;
+    color: inherit;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .marquee-toggle:focus-visible {
+    outline: 2px solid var(--casoon-accent, #c2410c);
+    outline-offset: 2px;
+  }
+</style>
+
+<script>
+  class CasoonMarqueeTicker extends HTMLElement {
+    #cleanup: (() => void) | null = null;
+
+    connectedCallback() {
+      if (this.#cleanup) return;
+
+      const rail = this.querySelector<HTMLElement>('.marquee-rail');
+      const groups = this.querySelectorAll<HTMLElement>('.marquee-group');
+
+      // When custom <slot /> children were provided instead of items[], clone once as aria-hidden
+      if (rail && groups.length === 1 && groups[0]) {
+        const clone = groups[0].cloneNode(true) as HTMLElement;
+        clone.setAttribute('aria-hidden', 'true');
+        clone.querySelectorAll('a, button, input, [tabindex]').forEach((el) => {
+          el.setAttribute('tabindex', '-1');
+        });
+        rail.append(clone);
+      }
+
+      const btn = this.querySelector<HTMLButtonElement>('[data-action="toggle"]');
+      if (btn) {
+        const onToggle = () => {
+          const paused = this.classList.toggle('is-paused');
+          btn.textContent = paused ? 'Play' : 'Pause';
+        };
+        btn.addEventListener('click', onToggle);
+        this.#cleanup = () => btn.removeEventListener('click', onToggle);
+      }
+    }
+
+    disconnectedCallback() {
+      this.#cleanup?.();
+      this.#cleanup = null;
+    }
+  }
+
+  if (!customElements.get('casoon-marquee-ticker')) {
+    customElements.define('casoon-marquee-ticker', CasoonMarqueeTicker);
+  }
+</script>

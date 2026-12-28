@@ -1,0 +1,214 @@
+---
+export interface HotspotPin {
+  /** Horizontal coordinate in percent (0–100) */
+  x: number;
+  /** Vertical coordinate in percent (0–100) */
+  y: number;
+  /** Short callout title */
+  label: string;
+  /** Detailed annotation text */
+  detail: string;
+  /** Optional short tabular marker code (defaults to "01", "02", ...) */
+  code?: string;
+}
+
+export interface Props {
+  /** Image URL if not passing a slotted <img> / Astro <Image /> */
+  src?: string;
+  /** Accessible image alt text */
+  alt?: string;
+  /** Interactive callout pins placed over the visual stage */
+  pins: HotspotPin[];
+  /** Optional figure caption */
+  caption?: string;
+  class?: string;
+}
+
+const {
+  src,
+  alt = '',
+  pins = [],
+  caption,
+  class: className = '',
+} = Astro.props;
+
+const uid = Math.random().toString(36).slice(2, 9);
+---
+
+<div class:list={['casoon-hotspots', className]}>
+  <figure class="hs-figure">
+    <div class="hs-stage">
+      <div class="hs-media">
+        {Astro.slots.has('default') ? <slot /> : src && <img src={src} alt={alt} loading="lazy" decoding="async" />}
+      </div>
+
+      {
+        pins.map((pin, idx) => {
+          const code = pin.code ?? String(idx + 1).padStart(2, '0');
+          const panelId = `casoon-hs-${uid}-${idx}`;
+          return (
+            <>
+              <button
+                type="button"
+                class="hs-pin"
+                popovertarget={panelId}
+                style={`left:${Math.min(98, Math.max(2, pin.x))}%;top:${Math.min(98, Math.max(2, pin.y))}%;`}
+                aria-label={`${code}: ${pin.label}`}
+              >
+                <span class="hs-pin-code" aria-hidden="true">{code}</span>
+              </button>
+
+              <div id={panelId} popover="auto" class="hs-popover">
+                <div class="hs-popover-head">
+                  <span class="hs-popover-code">{code}</span>
+                  <strong class="hs-popover-title">{pin.label}</strong>
+                </div>
+                <p class="hs-popover-detail">{pin.detail}</p>
+              </div>
+            </>
+          );
+        })
+      }
+    </div>
+    {caption && <figcaption class="hs-caption">{caption}</figcaption>}
+  </figure>
+</div>
+
+<style>
+  .casoon-hotspots {
+    --hs-panel-bg-light: #fcfcfa;
+    --hs-panel-bg-dark: #18181c;
+    --hs-panel-bg: var(--hs-panel-bg-light);
+
+    display: block;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .casoon-hotspots {
+      --hs-panel-bg: var(--hs-panel-bg-dark);
+    }
+  }
+
+  @supports (color: light-dark(white, black)) {
+    .casoon-hotspots {
+      --hs-panel-bg: light-dark(var(--hs-panel-bg-light), var(--hs-panel-bg-dark));
+    }
+  }
+
+  .hs-figure {
+    margin: 0;
+  }
+
+  .hs-stage {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid color-mix(in oklab, currentColor 13%, transparent);
+    background: color-mix(in oklab, currentColor 4%, transparent);
+  }
+
+  .hs-media :global(img),
+  .hs-media :global(picture),
+  .hs-media :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .hs-pin {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 28px;
+    min-block-size: 28px;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    border: 1.5px solid rgba(255, 255, 255, 0.9);
+    background: rgba(18, 18, 20, 0.86);
+    color: #fafafa;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.68rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease;
+  }
+
+  .hs-pin:hover {
+    transform: translate(-50%, -50%) scale(1.1);
+    background: var(--casoon-accent, #c2410c);
+  }
+
+  .hs-pin:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+    background: var(--casoon-accent, #c2410c);
+  }
+
+  .hs-popover {
+    max-width: min(300px, calc(100vw - 2rem));
+    padding: 0.9rem 1rem;
+    border-radius: 10px;
+    border: 1px solid color-mix(in oklab, CanvasText 16%, transparent);
+    background: var(--hs-panel-bg);
+    color: CanvasText;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.24);
+  }
+
+  /* Tethered Anchor Positioning via implicit popovertarget anchor where supported */
+  @supports (position-area: block-end) {
+    .hs-popover {
+      inset: auto;
+      margin: 0.45rem;
+      position-area: block-end span-inline-end;
+      position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    }
+  }
+
+  /* Clean bottom-docked card fallback in engines without CSS Anchor Positioning */
+  @supports not (position-area: block-end) {
+    .hs-popover {
+      position: fixed;
+      inset: auto 1rem 1rem 1rem;
+      margin: 0 auto;
+    }
+  }
+
+  .hs-popover-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .hs-popover-code {
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.7rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--casoon-accent, #c2410c);
+  }
+
+  .hs-popover-title {
+    font-size: 0.9rem;
+    letter-spacing: -0.01em;
+  }
+
+  .hs-popover-detail {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: color-mix(in oklab, CanvasText 74%, transparent);
+  }
+
+  .hs-caption {
+    margin-top: 0.6rem;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.75rem;
+    color: color-mix(in oklab, currentColor 66%, transparent);
+  }
+</style>
