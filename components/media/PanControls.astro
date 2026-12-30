@@ -1,0 +1,26 @@
+---
+export interface ZoomLabels {
+  zoomIn?: string;
+  zoomOut?: string;
+  reset?: string;
+  previous?: string;
+  next?: string;
+  close?: string;
+}
+export interface Props { labels?: ZoomLabels; grouped?: boolean }
+const { labels = {}, grouped } = Astro.props;
+const reset = labels.reset ?? 'Zurücksetzen';
+---
+<div class="tools">
+  {grouped && <button type="button" data-pan="prev" aria-label={labels.previous ?? 'Vorheriges Bild'}>←</button>}
+  {grouped && <span role="status" data-counter></span>}
+  {grouped && <button type="button" data-pan="next" aria-label={labels.next ?? 'Nächstes Bild'}>→</button>}
+  <button type="button" data-pan="out" aria-label={labels.zoomOut ?? 'Verkleinern'}>−</button>
+  <button type="button" data-pan="reset" data-label={reset} aria-label={`${reset}: 100%`}>100%</button>
+  <button type="button" data-pan="in" aria-label={labels.zoomIn ?? 'Vergrößern'}>+</button>
+</div>
+<style>
+  .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .3rem; font: .85rem var(--casoon-mono, monospace); }
+  button { min-width: 44px; min-height: 44px; color: inherit; background: transparent; border-radius: var(--casoon-radius, 6px); border: var(--casoon-border, 1px solid currentColor); cursor: pointer; }
+  button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+</style>

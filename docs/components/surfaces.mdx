@@ -1,0 +1,101 @@
+---
+title: Surfaces
+description: Backgrounds drawn on a canvas or as SVG. They take their colours from the text colour and the accent.
+order: 4
+---
+
+The four canvas surfaces pause while they are outside the viewport or the browser tab is hidden. They draw at up to twice the CSS resolution and follow the size of their container. With `prefers-reduced-motion: reduce` they show a single still frame.
+
+<Callout type="note" title="Motion needs a pause button">
+`TopoContours`, `DitherSurface` and `FlockingSwarms` move until the visitor stops them. WCAG 2.2.2 asks for a way to pause motion that lasts longer than five seconds next to other content. Set `showControls`, or offer a pause of your own.
+</Callout>
+
+## HairlineGrid
+
+Fills its parent with a grid of lines, crosshairs or dots. Cells near the pointer light up. The parent needs `position: relative` and a height.
+
+<Example name="HairlineGrid" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `variant` | `'lines' \| 'crosshairs' \| 'dots'` | `'lines'` | Shape of the grid. |
+| `cellSize` | `number` | `36` | Cell size in CSS pixels. |
+| `neighbors` | `number` | `3` | Number of neighbouring cells that light up as well. |
+| `fadeSpeed` | `number` | `0.024` | How fast a lit cell fades, per frame. |
+| `vignette` | `boolean` | `true` | Fades the grid out towards the edges. |
+| `lineColor` | `string` | text colour | Colour of the grid. |
+| `accentColor` | `string` | `--casoon-accent` | Colour of lit cells. |
+| `zIndex` | `number` | – | Stacking order behind content. |
+| `class` | `string` | – | Class on the outer element. |
+
+The names from version 0.3 still work: `gridSize`, `maxRandomNeighbors`, `enableGradient`, `idleStrokeColor` and `hoverColor`.
+
+## TopoContours
+
+Contour lines of a slowly changing height field, computed with marching squares.
+
+<Example name="TopoContours" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `levels` | `number` | `9` | Number of contour levels. |
+| `resolution` | `number` | `14` | Sampling grid in CSS pixels. Smaller gives finer curves and costs more. |
+| `speed` | `number` | `0.16` | Speed of the change. |
+| `scale` | `number` | `0.0045` | Scale of the terrain. Smaller gives wider hills. |
+| `accentEvery` | `number` | `4` | Every nth line takes the accent colour; `0` for none. |
+| `height` | `string` | `'100%'` | CSS height of the surface. |
+| `showControls` | `boolean` | `false` | Shows a pause button. |
+| `pauseLabel` | `string` | `'Pause'` | Label while running. |
+| `playLabel` | `string` | `'Play'` | Label while paused. |
+| `class` | `string` | – | Class on the outer element. |
+
+## DitherSurface
+
+A moving field of light, reduced to one colour with an 8 × 8 Bayer matrix.
+
+<Example name="DitherSurface" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `pixelSize` | `number` | `3` | Size of a dither pixel in CSS pixels. |
+| `speed` | `number` | `0.35` | Speed of the waves. |
+| `contrast` | `number` | `1.2` | Contrast before dithering. |
+| `bias` | `number` | `-0.08` | Density, from `-0.4` (sparse) to `0.4` (dense). |
+| `accent` | `boolean` | `false` | Draws in the accent colour instead of the text colour. |
+| `height` | `string` | `'100%'` | CSS height of the surface. |
+| `showControls` | `boolean` | `false` | Shows a pause button. |
+| `pauseLabel` | `string` | `'Pause'` | Label while running. |
+| `playLabel` | `string` | `'Play'` | Label while paused. |
+| `class` | `string` | – | Class on the outer element. |
+
+## FlockingSwarms
+
+Several swarms of particles on a transparent ground.
+
+<Example name="FlockingSwarms" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `swarms` | `number` | `3` | Number of swarms. |
+| `particlesPerSwarm` | `number` | `70` | Particles per swarm. |
+| `speed` | `number` | `1` | Speed factor. |
+| `trail` | `number` | `0.76` | Length of the trail, from `0` to `0.92`. |
+| `height` | `string` | `'420px'` | CSS height of the surface. |
+| `showControls` | `boolean` | `false` | Shows a pause button. |
+| `pauseLabel` | `string` | `'Pause'` | Label while running. |
+| `playLabel` | `string` | `'Play'` | Label while paused. |
+| `class` | `string` | – | Class on the outer element. |
+
+## NoiseSurface
+
+A still texture behind its slot, made with an SVG filter. It needs no script.
+
+<Example name="NoiseSurface" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `variant` | `'paper' \| 'grain' \| 'print'` | `'paper'` | Structure of the texture. |
+| `opacity` | `number` | `0.25` | Strength of the texture. |
+| `seed` | `number` | `4` | Another number gives another pattern. |
+| `height` | `string` | `'100%'` | CSS height of the surface. |
+| `class` | `string` | – | Class on the outer element. |

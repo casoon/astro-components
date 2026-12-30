@@ -1,0 +1,25 @@
+---
+/** For docs MDX: an example running in the page and, below it, the file that produced it. */
+import { CodeBlock } from '@casoon/pages-theme/components';
+import { example } from '../examples';
+import Stage from './Stage.astro';
+
+interface Props {
+  name: string;
+}
+const { name } = Astro.props;
+---
+
+<div class="example">
+  <Stage name={name} />
+  <CodeBlock code={example(name).code} lang="astro" title={`${name}.astro`} label="Astro" />
+</div>
+
+<style>
+  .example {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    margin-bottom: 26px;
+  }
+</style>

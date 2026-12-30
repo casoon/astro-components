@@ -1,0 +1,11 @@
+---
+import { BeforeAfter } from '@casoon/astro-components';
+import { Image } from 'astro:assets';
+import lines from '../assets/scenes/courtyard-lines.webp';
+import dusk from '../assets/scenes/courtyard-dusk.webp';
+---
+
+<BeforeAfter aspectRatio="16 / 10" labelBefore="Drawing" labelAfter="Dusk" ariaLabel="Compare drawing and render">
+  <Image slot="before" src={lines} alt="Line drawing of a courtyard with arcade, tower and basin" />
+  <Image slot="after" src={dusk} alt="The same courtyard rendered at dusk" />
+</BeforeAfter>

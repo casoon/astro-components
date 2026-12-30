@@ -1,0 +1,163 @@
+---
+import {
+  Badge,
+  Badges,
+  Band,
+  CallToAction,
+  CodeBlock,
+  Faq,
+  Features,
+  Hero,
+  Install,
+  Quickstart,
+  Section,
+  StatBand,
+  Tradeoffs,
+} from '@casoon/pages-theme/components';
+import Base from '@casoon/pages-theme/layouts/Base.astro';
+import { url } from '@casoon/pages-theme/url';
+import { copy, usage } from '../start-page';
+import ComponentIndex from './ComponentIndex.astro';
+import Stage from './Stage.astro';
+
+interface Props {
+  lang: 'en' | 'de';
+  description?: string;
+}
+const { lang, description } = Astro.props;
+const c = copy[lang];
+const links = (items: { label: string; href: string }[]) => items.map((l) => ({ ...l, href: url(l.href) }));
+const alternates = [
+  { lang: 'en' as const, href: url() },
+  { lang: 'de' as const, href: url('de/') },
+];
+---
+
+<Base lang={lang} alternates={alternates} description={description}>
+  <Hero lang={lang} layout="editorial" title={c.title} lead={c.lead}>
+    <Install
+      label={lang === 'de' ? 'Paketmanager' : undefined}
+      commands={[
+        { label: 'npm', command: 'npm install @casoon/astro-components' },
+        { label: 'pnpm', command: 'pnpm add @casoon/astro-components' },
+      ]}
+    />
+    <Badges>
+      <Badge>MIT</Badge>
+      <Badge>Astro 5 · 6 · 7</Badge>
+      <Badge>TypeScript</Badge>
+    </Badges>
+    <div slot="output" class="hero-stage"><Stage name="BeforeAfter" label={c.heroLabel} bare /></div>
+  </Hero>
+
+  <StatBand lang={lang} items={c.stats} />
+
+  <Section title={c.images.title} lead={c.images.lead} links={links(c.images.links)}>
+    <div class="pair">
+      <Stage name="HotspotStage" bare />
+      <Stage name="DetailLoupe" bare />
+    </div>
+  </Section>
+
+  <Section title={c.print.title} lead={c.print.lead} links={links(c.print.links)}>
+    <Stage name="_print" label="ImageDither, HalftoneImage, AsciiImage, live" bare />
+  </Section>
+
+  <Band tone="sand">
+    <Section title={c.story.title} lead={c.story.lead} links={links(c.story.links)}>
+      <Stage name="ScrollStory" bare />
+    </Section>
+  </Band>
+
+  <Section title={c.data.title} lead={c.data.lead} links={links(c.data.links)}>
+    <div class="cards">
+      <Stage name="DeltaMetric" />
+      <Stage name="ComparisonBars" />
+      <Stage name="RangeGauge" />
+      <Stage name="SpecTable" />
+      <Stage name="Timeline" />
+    </div>
+  </Section>
+
+  <Section title={c.surfaces.title} lead={c.surfaces.lead} links={links(c.surfaces.links)}>
+    <div class="surfaces">
+      {
+        ['TopoContours', 'DitherSurface', 'HairlineGrid', 'FlockingSwarms'].map((name) => (
+          <figure>
+            <Stage name={name} bare />
+            <figcaption>{name}</figcaption>
+          </figure>
+        ))
+      }
+    </div>
+  </Section>
+
+  <Features heading={c.how.heading} items={c.how.items} />
+
+  <Section title={c.index.title} lead={c.index.lead} links={links([{ label: c.index.examples, href: c.examplesHref }])}>
+    <ComponentIndex lang={lang} />
+  </Section>
+
+  <Quickstart lang={lang} lead={c.quickstart.lead} steps={c.quickstart.steps}>
+    <CodeBlock code={usage} lang="astro" title="src/pages/index.astro" label="Astro" />
+  </Quickstart>
+
+  <Tradeoffs title={c.tradeoffs.title} items={c.tradeoffs.items} />
+
+  <Faq lang={lang} items={c.faq} />
+
+  <CallToAction title={c.cta.title} href={url('docs/getting-started/quickstart/')} label={c.cta.label} />
+</Base>
+
+<style>
+  .hero-stage {
+    line-height: 1.4;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 28px;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .cards > :global(*) {
+    grid-column: span 2;
+  }
+  .cards > :global(:nth-child(n + 4)) {
+    grid-column: span 3;
+  }
+  .surfaces {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  figure {
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--r-card);
+    background: var(--surface);
+  }
+  figcaption {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+  }
+  @media (max-width: 860px) {
+    .pair,
+    .surfaces,
+    .cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .cards > :global(*),
+    .cards > :global(:nth-child(n + 4)) {
+      grid-column: auto;
+    }
+  }
+</style>

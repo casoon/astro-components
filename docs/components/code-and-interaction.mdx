@@ -1,0 +1,39 @@
+---
+title: Code and interaction
+description: A frame for code and a touch of motion for buttons.
+order: 10
+---
+
+## CodeFrame
+
+Shows one snippet or several files as tabs. Syntax colours are added at build time. The arrow keys, `Home` and `End` switch tabs. Without JavaScript all files are visible.
+
+<Example name="CodeFrame" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `code` | `string` | – | A single snippet. Use this or `files`. |
+| `files` | `{ title, code, lang?, syntax?, highlight?, diff? }[]` | – | Several snippets as tabs. |
+| `title` | `string` | – | File name. |
+| `lang` | `string` | `'astro'` | Language. |
+| `syntax` | `boolean` | `false` | Adds syntax colours. |
+| `highlight` | `number[]` | – | Lines to mark, starting at 1. |
+| `diff` | `boolean` | `false` | Colours lines that start with `+` or `-`. |
+| `lineNumbers` | `boolean` | `true` | Shows line numbers. |
+| `copyLabel` | `string` | German | Label of the copy button. |
+| `copiedLabel` | `string` | `'Kopiert'` | Label after copying. |
+| `errorLabel` | `string` | `'Fehler'` | Label when copying fails. |
+| `filesLabel` | `string` | `'Dateien'` | Accessible name of the tab list. |
+| `class` | `string` | – | Class on the outer element. |
+
+## MagneticAction
+
+Wraps a button or link and moves it a little towards the pointer. Touch screens and reduced motion get the plain element.
+
+<Example name="MagneticAction" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `strength` | `number` | `0.26` | Share of the distance to the pointer. |
+| `maxShift` | `number` | `14` | Largest shift in CSS pixels. |
+| `class` | `string` | – | Class on the outer element. |

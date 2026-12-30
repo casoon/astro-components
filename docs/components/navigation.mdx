@@ -1,0 +1,37 @@
+---
+title: Navigation
+description: Show readers where they are in a long page.
+order: 9
+---
+
+## TableOfContents
+
+Lists the headings of a page and marks the current one. Pass the `headings` that Astro returns for Markdown and MDX. Without them the component collects the headings in the browser, as in this example.
+
+<Example name="TableOfContents" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `headings` | `{ depth, slug, text }[]` | `[]` | Headings from `render(entry)`. |
+| `title` | `string` | `'Inhalt'` | Heading of the outline. |
+| `minDepth` | `number` | `2` | Highest level to list. |
+| `maxDepth` | `number` | `3` | Lowest level to list. |
+| `targetSelector` | `string` | `'main'` | Where to look when `headings` is missing. Headings need an `id`. |
+| `class` | `string` | – | Class on the outer element. |
+
+## ReadingRuler
+
+A ruler at the edge of the window that fills as the page scrolls. On this page it follows the content and marks each heading. Look at the top edge.
+
+<Example name="ReadingRuler" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `position` | `'top' \| 'bottom'` | `'top'` | Edge of the window. |
+| `variant` | `'ticks' \| 'hairline'` | `'ticks'` | Ruler with marks, or a thin line. |
+| `label` | `string` | – | Short text on the ruler. |
+| `targetSelector` | `string` | whole page | Element to measure, for example the article. |
+| `chapterSelector` | `string` | – | Headings to mark, inside the target. |
+| `wordsPerMinute` | `number` | – | Shows the remaining reading time, estimated from this speed. |
+| `timeLabel` | `string` | `'min'` | Unit of the reading time. |
+| `class` | `string` | – | Class on the outer element. |

@@ -1,0 +1,12 @@
+---
+import { HotspotStage } from '@casoon/astro-components';
+import day from '../assets/scenes/courtyard-day.webp';
+
+const pins = [
+  { x: 20, y: 16, target: { x: 24, y: 50 }, label: 'Arcade', detail: 'Four round arches, each 1.24 m wide.' },
+  { x: 54, y: 90, target: { x: 57, y: 79 }, label: 'Basin', detail: 'Shallow water, 3.5 by 2.1 m.' },
+  { x: 81, y: 24, label: 'Tower', detail: 'Terracotta plaster with one deep window.' },
+];
+---
+
+<HotspotStage src={day.src} alt="Courtyard with arcade, tower and basin" pins={pins} legend />

@@ -1,0 +1,26 @@
+---
+export interface Props { color?: string; class?: string }
+const { color, class: className } = Astro.props;
+---
+<mark class={className} style={{ '--marker': color }}><slot /></mark>
+<style>
+  mark {
+    --ink: var(--marker, color-mix(in oklab, var(--casoon-accent, #ed8413) 34%, transparent));
+    color: inherit;
+    background: linear-gradient(var(--ink), var(--ink)) left 90% / 100% 58% no-repeat;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  @keyframes casoon-marker-draw { from { background-size: 0% 58%; } }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      mark {
+        animation-name: casoon-marker-draw;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 42%;
+      }
+    }
+  }
+</style>

@@ -1,0 +1,25 @@
+---
+import HorizontalReel, { type ReelLabels } from '../section/HorizontalReel.astro';
+export interface Props {
+  images: { src: string; alt: string; thumbnail?: string; caption?: string }[];
+  label?: string;
+  labels?: ReelLabels;
+  syncGroup?: string;
+  class?: string;
+}
+const { images, label = 'Filmstreifen', labels, syncGroup, class: className } = Astro.props;
+---
+<HorizontalReel class={className} label={label} labels={labels} itemWidth="100%" syncGroup={syncGroup}
+  thumbnails={images.map(image => ({ src: image.thumbnail ?? image.src, label: image.alt }))} progress>
+  {images.map(image => (
+    <figure>
+      <img src={image.src} alt={image.alt} loading="lazy" />
+      {image.caption && <figcaption>{image.caption}</figcaption>}
+    </figure>
+  ))}
+</HorizontalReel>
+<style>
+  figure { margin: 0; }
+  img { width: 100%; max-height: 65svh; object-fit: contain; display: block; border-radius: var(--casoon-radius, 10px); }
+  figcaption { margin-top: .5rem; font-size: .9rem; }
+</style>

@@ -1,70 +1,97 @@
 ---
-export interface Props {
-  /** Source code string rendered with build-time tabular line numbers */
+import { Code } from 'astro:components';
+import type { ComponentProps } from 'astro/types';
+
+interface Snippet {
   code: string;
-  /** Optional filename or specification header (e.g. "src/pages/index.astro") */
   title?: string;
-  /** Short language badge (e.g. "astro", "bash", "css") */
   lang?: string;
-  /** Show tabular line numbers (default: true) */
+  syntax?: boolean;
+  highlight?: number[];
+  diff?: boolean;
+}
+interface Options {
   lineNumbers?: boolean;
-  /** Accessible label for the copy button */
   copyLabel?: string;
+  copiedLabel?: string;
+  errorLabel?: string;
+  filesLabel?: string;
   class?: string;
 }
-
-const {
-  code,
-  title,
-  lang = 'astro',
-  lineNumbers = true,
-  copyLabel,
-  class: className = '',
-} = Astro.props;
-
-const trimmed = code.replace(/^\n+|\s+$/g, '');
-const lines = trimmed.split('\n');
-const snippetId = `casoon-code-${Math.random().toString(36).slice(2, 10)}`;
-const resolvedCopyLabel = copyLabel ?? (title ? `${title} Code kopieren` : `${lang.toUpperCase()} Code kopieren`);
-const invokerAttrs = { command: '--copy', commandfor: snippetId } as Record<string, string>;
+export type Props = Options & (Snippet | { files: (Snippet & { title: string })[] });
+const props = Astro.props;
+const { lineNumbers = true, copyLabel, copiedLabel = 'Kopiert', errorLabel = 'Fehler',
+  filesLabel = 'Dateien', class: className } = props;
+const files = 'files' in props ? props.files : [props];
+const uid = `casoon-code-${Math.random().toString(36).slice(2, 10)}`;
+const tabbed = files.length > 1;
 ---
-
 <casoon-code-frame class:list={['casoon-code', className]}>
-  <div class="code-header">
-    <div class="code-meta">
-      {title ? <span class="code-title">{title}</span> : <span class="code-lang">{lang}</span>}
-      {title && lang && <span class="code-lang">{lang}</span>}
-    </div>
+  {tabbed && <div role="tablist" aria-label={filesLabel} hidden>
+    {files.map((file, i) => <button type="button" role="tab" id={`${uid}-tab-${i}`}
+      aria-controls={`${uid}-panel-${i}`} aria-selected={i === 0} tabindex={i ? -1 : 0}>{file.title}</button>)}
+  </div>}
+  {files.map(({ code, title, lang = 'astro', syntax, diff, highlight = [] }, i) => {
+    const trimmed = code.replace(/^\n+|\s+$/g, '');
+    const lines = trimmed.split('\n');
+    const snippetId = `${uid}-${i}`;
+    const resolvedCopyLabel = copyLabel ?? `${title ?? lang.toUpperCase()} Code kopieren`;
+    const invokerAttrs = { command: '--copy', commandfor: snippetId } as Record<string, string>;
+    return (
+      <div id={`${uid}-panel-${i}`} role={tabbed ? 'tabpanel' : undefined}
+        aria-labelledby={tabbed ? `${uid}-tab-${i}` : undefined}>
+        <div class="code-header">
+          <div class="code-meta">
+            {title ? <span class="code-title">{title}</span> : <span class="code-lang">{lang}</span>}
+            {title && lang && <span class="code-lang">{lang}</span>}
+          </div>
 
-    <span class="code-copy-wrap">
-      <button
-        type="button"
-        class="code-copy-btn"
-        aria-label={resolvedCopyLabel}
-        {...invokerAttrs}
-      >
-        <svg class="icon-copy" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-          <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
-          <path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" />
-        </svg>
-        <svg class="icon-check" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-          <path d="M3 8.5 6.5 12 13 4.5" />
-        </svg>
-      </button>
-      <span class="code-copy-tip" role="status"></span>
-    </span>
-  </div>
-
-  <div class="code-scroll">
-    {
-      lineNumbers && (
-        <div class="code-gutter" aria-hidden="true">
-          {lines.map((_, idx) => <span>{String(idx + 1).padStart(2, '0')}</span>)}
+          <span class="code-copy-wrap">
+            <button
+              type="button"
+              class="code-copy-btn"
+              aria-label={resolvedCopyLabel}
+              data-copied-label={copiedLabel}
+              data-error-label={errorLabel}
+              {...invokerAttrs}
+            >
+              <svg class="icon-copy" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+                <path d="M10.5 5.5V3.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" />
+              </svg>
+              <svg class="icon-check" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M3 8.5 6.5 12 13 4.5" />
+              </svg>
+            </button>
+            <span class="code-copy-tip" role="status"></span>
+          </span>
         </div>
-      )
-    }
-    <pre class="code-pre"><code id={snippetId}>{trimmed}</code></pre>
-  </div>
+
+        <div class="code-scroll" tabindex="0" role="group" aria-label={title ?? lang}>
+          {
+            lineNumbers && (
+              <div class="code-gutter" aria-hidden="true">
+                {lines.map((_, idx) => <span>{String(idx + 1).padStart(2, '0')}</span>)}
+              </div>
+            )
+          }
+          {syntax || diff || highlight.length ? (
+            <div class="code-rich" id={snippetId}>
+              <Code code={trimmed} lang={(syntax ? lang : 'plaintext') as ComponentProps<typeof Code>['lang']}
+                defaultColor={false} themes={{ light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' }}
+                transformers={[{
+                  line(node, line) {
+                    const sign = lines[line - 1]?.[0];
+                    if (diff && (sign === '+' || sign === '-')) node.properties['data-diff'] = sign;
+                    if (highlight.includes(line)) node.properties['data-highlight'] = 'true';
+                  }
+                }]} />
+            </div>
+          ) : <pre class="code-pre"><code id={snippetId}>{trimmed}</code></pre>}
+        </div>
+      </div>
+    );
+  })}
 </casoon-code-frame>
 
 <style>
@@ -74,9 +101,9 @@ const invokerAttrs = { command: '--copy', commandfor: snippetId } as Record<stri
     --code-bg: var(--code-bg-light);
 
     display: block;
-    border-radius: 10px;
-    border: 1px solid color-mix(in oklab, currentColor 13%, transparent);
-    background: var(--code-bg);
+    border-radius: var(--casoon-radius, 10px);
+    border: var(--casoon-border, 1px solid color-mix(in oklab, currentColor 13%, transparent));
+    background: var(--casoon-surface, var(--code-bg));
     overflow: hidden;
   }
 
@@ -90,6 +117,28 @@ const invokerAttrs = { command: '--copy', commandfor: snippetId } as Record<stri
     .casoon-code {
       --code-bg: light-dark(var(--code-bg-light), var(--code-bg-dark));
     }
+  }
+
+  [role="tablist"]:not([hidden]) { display: flex; overflow-x: auto; }
+  [role="tab"] { padding: .8rem; color: inherit; background: none; font: inherit; border: 0; border-bottom: 2px solid transparent; cursor: pointer; }
+  [role="tab"][aria-selected="true"] { border-color: var(--casoon-accent, #c2410c); }
+  [role="tab"]:focus-visible { outline-offset: -3px; }
+  .code-rich { flex: 1; }
+  .code-rich :global(pre) { background: transparent !important; margin: 0; padding: 0; overflow: visible !important; font: inherit; }
+  .code-rich :global(code) { padding: 0; font: inherit; }
+  .code-rich :global(.line) { display: inline-block; min-width: 100%; }
+  /* Tints stay light enough for 4.5:1 with every syntax colour. */
+  .code-rich :global([data-highlight]) {
+    min-width: calc(100% + .6rem);
+    margin-inline-start: -.6rem;
+    padding-inline-start: .6rem;
+    background: color-mix(in oklab, var(--casoon-accent, #c2410c) 10%, transparent);
+    box-shadow: inset 2px 0 var(--casoon-accent, #c2410c);
+  }
+  .code-rich :global([data-diff="+"]) { background: #16a34a1f; }
+  .code-rich :global([data-diff="-"]) { background: #ef44441f; }
+  @supports (color: light-dark(black, white)) {
+    .code-rich :global(span[style]) { color: light-dark(var(--shiki-light), var(--shiki-dark)) !important; }
   }
 
   .code-header {
@@ -107,7 +156,7 @@ const invokerAttrs = { command: '--copy', commandfor: snippetId } as Record<stri
     align-items: center;
     gap: 0.6rem;
     min-width: 0;
-    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-family: var(--casoon-mono, ui-monospace, 'SF Mono', Menlo, monospace);
     font-size: 0.73rem;
   }
 
@@ -122,7 +171,7 @@ const invokerAttrs = { command: '--copy', commandfor: snippetId } as Record<stri
     padding: 0.1rem 0.4rem;
     border-radius: 4px;
     background: color-mix(in oklab, currentColor 8%, transparent);
-    color: color-mix(in oklab, currentColor 65%, transparent);
+    color: color-mix(in oklab, currentColor 72%, transparent);
     font-size: 0.66rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -140,12 +189,12 @@ const invokerAttrs = { command: '--copy', commandfor: snippetId } as Record<stri
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-inline-size: 28px;
-    min-block-size: 28px;
+    min-inline-size: 44px;
+    min-block-size: 44px;
     padding: 0.25rem;
     border-radius: 6px;
-    border: 1px solid color-mix(in oklab, currentColor 15%, transparent);
-    background: var(--code-bg);
+    border: var(--casoon-border, 1px solid color-mix(in oklab, currentColor 15%, transparent));
+    background: var(--casoon-surface, var(--code-bg));
     color: inherit;
     cursor: pointer;
     transition: background-color 0.15s ease, border-color 0.15s ease;
@@ -176,7 +225,7 @@ const invokerAttrs = { command: '--copy', commandfor: snippetId } as Record<stri
   /* Visible & live-region status kept in accessibility tree via opacity */
   .code-copy-tip {
     order: -1;
-    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-family: var(--casoon-mono, ui-monospace, 'SF Mono', Menlo, monospace);
     font-size: 0.68rem;
     letter-spacing: 0.04em;
     color: var(--casoon-accent, #c2410c);
@@ -196,10 +245,12 @@ const invokerAttrs = { command: '--copy', commandfor: snippetId } as Record<stri
     overflow-x: auto;
     padding: 0.9rem 1rem;
     gap: 1rem;
-    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-family: var(--casoon-mono, ui-monospace, 'SF Mono', Menlo, monospace);
     font-size: 0.8rem;
     line-height: 1.65;
   }
+
+  .code-scroll:focus-visible { outline: 2px solid var(--casoon-accent, #c2410c); outline-offset: -2px; }
 
   .code-gutter {
     display: flex;
@@ -207,7 +258,7 @@ const invokerAttrs = { command: '--copy', commandfor: snippetId } as Record<stri
     user-select: none;
     text-align: right;
     font-variant-numeric: tabular-nums;
-    color: color-mix(in oklab, currentColor 36%, transparent);
+    color: color-mix(in oklab, currentColor 72%, transparent);
   }
 
   .code-pre {
@@ -235,7 +286,7 @@ const invokerAttrs = { command: '--copy', commandfor: snippetId } as Record<stri
     button.removeAttribute('data-copied');
     button.removeAttribute('data-failed');
 
-    let msg = ok ? 'Kopiert' : 'Fehler';
+    let msg = ok ? button.dataset.copiedLabel! : button.dataset.errorLabel!;
     if (msg === lastAnnouncement) msg += '\u00A0';
     lastAnnouncement = msg;
 
@@ -258,7 +309,7 @@ const invokerAttrs = { command: '--copy', commandfor: snippetId } as Record<stri
   }
 
   async function executeCopy(button: HTMLElement, target: HTMLElement) {
-    const text = target.innerText.trim();
+    const text = target.textContent ?? '';
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
@@ -298,6 +349,30 @@ const invokerAttrs = { command: '--copy', commandfor: snippetId } as Record<stri
   class CasoonCodeFrame extends HTMLElement {
     connectedCallback() {
       bindGlobalCopyOnce();
+      const list = this.querySelector<HTMLElement>('[role="tablist"]');
+      if (!list) return;
+      list.hidden = false;
+      const tabs = Array.from(list.querySelectorAll('button'));
+      const panels = this.querySelectorAll<HTMLElement>('[role="tabpanel"]');
+      const select = (index: number) => {
+        tabs.forEach((tab, i) => {
+          tab.tabIndex = i === index ? 0 : -1;
+          tab.setAttribute('aria-selected', String(i === index));
+          panels[i].hidden = i !== index;
+        });
+      };
+      tabs.forEach((tab, i) => {
+        tab.onclick = () => select(i);
+        tab.onkeydown = event => {
+          const index = { ArrowRight: (i + 1) % tabs.length, ArrowLeft: (i + tabs.length - 1) % tabs.length,
+            Home: 0, End: tabs.length - 1 }[event.key];
+          if (index === undefined) return;
+          event.preventDefault();
+          select(index);
+          tabs[index].focus();
+        };
+      });
+      select(0);
     }
   }
 

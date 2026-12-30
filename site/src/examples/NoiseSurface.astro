@@ -1,0 +1,11 @@
+---
+import { NoiseSurface } from '@casoon/astro-components';
+---
+
+<div style="display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr))">
+  {(['paper', 'grain', 'print'] as const).map((variant) => (
+    <NoiseSurface variant={variant} opacity={0.4} height="220px">
+      <p style="margin: 0; padding: 1.25rem">{variant}</p>
+    </NoiseSurface>
+  ))}
+</div>

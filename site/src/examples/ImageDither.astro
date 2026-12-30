@@ -1,0 +1,19 @@
+---
+import { ImageDither } from '@casoon/astro-components';
+import study from '../assets/scenes/study.webp';
+import arcadeDusk from '../assets/scenes/arcade-dusk.webp';
+import day from '../assets/scenes/courtyard-day.webp';
+---
+
+<div style="display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr))">
+  <ImageDither src={study.src} alt="Sphere, column and arch" caption="Atkinson" />
+  <ImageDither src={study.src} alt="Sphere, column and arch" algorithm="bayer" pixelSize={3} accent caption="Bayer, accent colour" />
+  <ImageDither
+    src={arcadeDusk.src}
+    alt="Arcade at dusk"
+    algorithm="floyd-steinberg"
+    palette={['#14213d', '#c8553d', '#f4d58d']}
+    caption="Floyd–Steinberg, three colours"
+  />
+  <ImageDither src={day.src} alt="Courtyard" algorithm="duotone" palette={['#12343b', '#f3e9d2']} caption="Duotone" />
+</div>

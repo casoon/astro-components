@@ -1,0 +1,40 @@
+---
+title: Quickstart
+description: A short article with an image comparison, a margin note and a figure.
+order: 2
+---
+
+Create a page and put two images of the same size into `src/assets/`:
+
+```astro
+---
+// src/pages/courtyard.astro
+import { BeforeAfter, DeltaMetric, MarginNote } from '@casoon/astro-components';
+import { Image } from 'astro:assets';
+import drawing from '../assets/drawing.webp';
+import render from '../assets/render.webp';
+---
+
+<article>
+  <h1>A courtyard in two states</h1>
+
+  <BeforeAfter labelBefore="Drawing" labelAfter="Render" ariaLabel="Compare drawing and render">
+    <Image slot="before" src={drawing} alt="Line drawing of the courtyard" />
+    <Image slot="after" src={render} alt="The courtyard at dusk" />
+  </BeforeAfter>
+
+  <MarginNote label="Measured">Taken on 3 May at noon.</MarginNote>
+  <p>The basin reflects a third of the light.</p>
+
+  <DeltaMetric label="Image size" value={218} previous={520} previousLabel="Before" suffix=" KB" locale="en-US" />
+</article>
+```
+
+This is what the comparison looks like:
+
+<Example name="BeforeAfter" />
+
+## Next
+
+- [Theming](../theming/) sets your colours.
+- [Language and labels](../../guides/language-and-labels/) explains the label props used above.

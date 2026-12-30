@@ -1,0 +1,36 @@
+---
+export interface Props { label?: string; class?: string }
+const { label = 'Anmerkung', class: className } = Astro.props;
+---
+<casoon-margin-note class={className}>
+  <details open>
+    <summary>{label}</summary>
+    <slot />
+  </details>
+</casoon-margin-note>
+<style>
+  casoon-margin-note {
+    display: block;
+    padding-inline-start: 1rem;
+    border-inline-start: 2px solid var(--casoon-accent, #c2410c);
+    font-size: .9rem;
+    line-height: 1.55;
+    margin-block: 1rem;
+  }
+  summary { cursor: pointer; font-weight: 600; line-height: 2.75rem; }
+  @media (min-width: 52rem) {
+    casoon-margin-note { float: inline-end; width: clamp(12rem, 27%, 22rem); max-width: 100%; overflow-wrap: anywhere; margin: 0 0 1rem 2rem; }
+  }
+</style>
+<script>
+  class MarginNote extends HTMLElement {
+    wide = matchMedia('(min-width: 52rem)');
+    update = () => { this.querySelector('details')!.open = this.wide.matches; };
+    connectedCallback() {
+      this.update();
+      this.wide.addEventListener('change', this.update);
+    }
+    disconnectedCallback() { this.wide.removeEventListener('change', this.update); }
+  }
+  if (!customElements.get('casoon-margin-note')) customElements.define('casoon-margin-note', MarginNote);
+</script>

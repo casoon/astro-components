@@ -1,0 +1,19 @@
+---
+import { ImageZoom } from '@casoon/astro-components';
+import { zoomLabels } from './labels';
+import arcade from '../assets/scenes/arcade-day.webp';
+import basin from '../assets/scenes/basin-day.webp';
+import tower from '../assets/scenes/tower-day.webp';
+
+const plates = [
+  { src: arcade.src, alt: 'Arcade with a turquoise sphere', caption: 'Arcade' },
+  { src: basin.src, alt: 'Water basin seen from above', caption: 'Basin' },
+  { src: tower.src, alt: 'Tower with a deep window', caption: 'Tower' },
+];
+---
+
+<div style="display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))">
+  {plates.map((plate) => (
+    <ImageZoom {...plate} group="courtyard" labels={zoomLabels} triggerLabel="Enlarge image" dialogLabel="Image view" />
+  ))}
+</div>

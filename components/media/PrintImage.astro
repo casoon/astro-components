@@ -1,0 +1,104 @@
+---
+interface Props {
+  mode: 'ascii' | 'halftone';
+  src: string;
+  alt: string;
+  caption?: string;
+  angle?: number;
+  characters?: string;
+  cellSize?: number;
+  class?: string;
+}
+const { mode, src, alt, caption, angle = 22.5, characters = '@%#*+=-:. ', cellSize = 10, class: className } = Astro.props;
+---
+<casoon-print-image class={className} data-mode={mode} data-size={cellSize} data-angle={angle} data-characters={characters}>
+  <figure>
+    <div>
+      <img src={src} alt={alt} loading="lazy" crossorigin="anonymous" />
+      <canvas aria-hidden="true"></canvas>
+    </div>
+    {caption && <figcaption>{caption}</figcaption>}
+  </figure>
+</casoon-print-image>
+<style>
+  casoon-print-image { display: block; }
+  figure { margin: 0; }
+  div { position: relative; overflow: hidden; border-radius: var(--casoon-radius, 10px); }
+  img { display: block; width: 100%; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; background: var(--casoon-surface, Canvas); }
+  [data-rendered] img { opacity: 0; }
+  [data-rendered] canvas { opacity: 1; }
+  figcaption { margin-top: .6rem; font: .78rem var(--casoon-mono, monospace); }
+</style>
+<script>
+  class PrintImage extends HTMLElement {
+    cleanup?: () => void;
+    connectedCallback() {
+      const img = this.querySelector('img')!;
+      const canvas = this.querySelector('canvas')!;
+      const ctx = canvas.getContext('2d')!;
+      const sample = document.createElement('canvas');
+      const reader = sample.getContext('2d', { willReadFrequently: true })!;
+      const ascii = this.dataset.mode === 'ascii';
+      const glyphs = Array.from(this.dataset.characters!);
+      const size = Math.max(3, Number(this.dataset.size));
+      const angle = ascii ? 0 : Number(this.dataset.angle) * Math.PI / 180;
+      const draw = () => {
+        const { width, height } = img.getBoundingClientRect();
+        if (!width || !height || !img.naturalWidth) return;
+        const dx = ascii ? size * .62 : size;
+        // Sample the rotated bounding box, then undo the rotation on the output grid.
+        const c = Math.abs(Math.cos(angle)), s = Math.abs(Math.sin(angle));
+        const cols = sample.width = Math.ceil((c * width + s * height) / dx);
+        const rows = sample.height = Math.ceil((s * width + c * height) / size);
+        reader.translate(cols / 2, rows / 2);
+        reader.scale(1 / dx, 1 / size);
+        reader.rotate(-angle);
+        reader.drawImage(img, -width / 2, -height / 2, width, height);
+        let pixels: Uint8ClampedArray;
+        try {
+          pixels = reader.getImageData(0, 0, cols, rows).data;
+        } catch { return; }
+        const dpr = Math.min(2, devicePixelRatio);
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.scale(dpr, dpr);
+        ctx.translate(width / 2, height / 2);
+        ctx.rotate(angle);
+        ctx.fillStyle = getComputedStyle(this).color;
+        ctx.font = `${size}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let i = 0; i < cols * rows; i++) {
+          const offset = i * 4;
+          if (!pixels[offset + 3]) continue;
+          const x = (i % cols + .5 - cols / 2) * dx;
+          const y = (Math.floor(i / cols) + .5 - rows / 2) * size;
+          const luma = (.2126 * pixels[offset] + .7152 * pixels[offset + 1] + .0722 * pixels[offset + 2]) / 255;
+          if (ascii) ctx.fillText(glyphs[Math.round(luma * (glyphs.length - 1))], x, y);
+          else {
+            ctx.beginPath();
+            ctx.arc(x, y, Math.sqrt(1 - luma) * size * .61, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        this.setAttribute('data-rendered', '');
+      };
+      const observer = new ResizeObserver(draw);
+      observer.observe(img);
+      const theme = new MutationObserver(draw);
+      theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] });
+      const scheme = matchMedia('(prefers-color-scheme: dark)');
+      scheme.addEventListener('change', draw);
+      img.addEventListener('load', draw);
+      this.cleanup = () => {
+        observer.disconnect();
+        theme.disconnect();
+        scheme.removeEventListener('change', draw);
+        img.removeEventListener('load', draw);
+      };
+    }
+    disconnectedCallback() { this.cleanup?.(); }
+  }
+  if (!customElements.get('casoon-print-image')) customElements.define('casoon-print-image', PrintImage);
+</script>

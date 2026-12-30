@@ -1,5 +1,11 @@
 ---
+import Sparkline from '../data/Sparkline.astro';
+
 export interface Props {
+  previous?: number;
+  previousLabel?: string;
+  series?: number[];
+  seriesLabel?: string;
   /** Target numeric value (rendered at build time for SEO and no-JS resilience) */
   value: number;
   /** Primary metric caption */
@@ -20,7 +26,7 @@ export interface Props {
 }
 
 const {
-  value,
+  value, previous, previousLabel = "Vorher", series, seriesLabel,
   label,
   prefix = '',
   suffix = '',
@@ -31,10 +37,15 @@ const {
   class: className = '',
 } = Astro.props;
 
-const formatted = new Intl.NumberFormat(locale, {
+const formatter = new Intl.NumberFormat(locale, {
   minimumFractionDigits: decimals,
   maximumFractionDigits: decimals,
-}).format(value);
+});
+const formatted = formatter.format(value);
+const delta = previous === undefined ? undefined : value - previous;
+const change = delta === undefined ? '' : new Intl.NumberFormat(locale, {
+  signDisplay: 'exceptZero', minimumFractionDigits: decimals, maximumFractionDigits: decimals,
+}).format(delta);
 ---
 
 <casoon-tabular-metric
@@ -51,6 +62,12 @@ const formatted = new Intl.NumberFormat(locale, {
     <span class="metric-number">{formatted}</span>
     {suffix && <span class="metric-unit">{suffix}</span>}
   </p>
+  {previous !== undefined && (
+    <p class="metric-change">
+      <strong>Δ {change}{suffix}</strong> · {previousLabel} {prefix}{formatter.format(previous)}{suffix}
+    </p>
+  )}
+  {series?.length ? <Sparkline values={series} label={seriesLabel ?? `${label} · ${series.map(v => formatter.format(v)).join(' → ')}`} /> : null}
   {meta && <p class="metric-meta">{meta}</p>}
 </casoon-tabular-metric>
 
@@ -71,11 +88,11 @@ const formatted = new Intl.NumberFormat(locale, {
 
   .metric-label {
     margin: 0;
-    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-family: var(--casoon-mono, ui-monospace, 'SF Mono', Menlo, monospace);
     font-size: 0.72rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: color-mix(in oklab, currentColor 62%, transparent);
+    color: color-mix(in oklab, currentColor 72%, transparent);
   }
 
   .metric-figure {
@@ -94,14 +111,16 @@ const formatted = new Intl.NumberFormat(locale, {
   .metric-unit {
     font-size: 0.58em;
     font-weight: 500;
-    color: color-mix(in oklab, currentColor 68%, transparent);
+    color: color-mix(in oklab, currentColor 72%, transparent);
   }
+
+  .metric-change { margin: 0; font-variant-numeric: tabular-nums; }
 
   .metric-meta {
     margin: 0.15rem 0 0;
     font-size: 0.82rem;
     line-height: 1.4;
-    color: color-mix(in oklab, currentColor 60%, transparent);
+    color: color-mix(in oklab, currentColor 72%, transparent);
   }
 </style>
 

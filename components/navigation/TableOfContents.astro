@@ -64,11 +64,11 @@ const filtered = headings.filter((h) => h.depth >= minDepth && h.depth <= maxDep
 
   .toc-title {
     margin: 0 0 0.75rem;
-    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-family: var(--casoon-mono, ui-monospace, 'SF Mono', Menlo, monospace);
     font-size: 0.72rem;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: color-mix(in oklab, currentColor 58%, transparent);
+    color: color-mix(in oklab, currentColor 72%, transparent);
   }
 
   .toc-list {
@@ -92,7 +92,7 @@ const filtered = headings.filter((h) => h.depth >= minDepth && h.depth <= maxDep
     font-size: 0.85rem;
     line-height: 1.4;
     text-decoration: none;
-    color: color-mix(in oklab, currentColor 64%, transparent);
+    color: color-mix(in oklab, currentColor 72%, transparent);
     transition: color 0.15s ease, border-color 0.15s ease;
   }
 

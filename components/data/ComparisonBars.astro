@@ -1,0 +1,32 @@
+---
+export interface Props {
+  items: { label: string; value: number }[];
+  unit?: string;
+  locale?: string;
+  class?: string;
+}
+const { items, unit = '', locale = 'de-DE', class: className } = Astro.props;
+const numbers = items.map(i => i.value);
+const min = Math.min(0, ...numbers);
+const span = Math.max(0, ...numbers) - min || 1;
+const fmt = new Intl.NumberFormat(locale);
+---
+<dl class={className}>
+  {items.map(({label, value}) => (
+    <div>
+      <dt>{label}</dt>
+      <dd>{fmt.format(value)}{unit}</dd>
+      <dd class="track" aria-hidden="true">
+        <span style={{ marginLeft: 100 * (Math.min(value, 0) - min) / span + '%', width: 100 * Math.abs(value) / span + '%' }} />
+      </dd>
+    </div>
+  ))}
+</dl>
+<style>
+  dl { display: grid; gap: 1rem; margin: 0; }
+  dl > div { display: grid; grid-template-columns: 1fr auto; gap: .4rem; }
+  dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .track { grid-column: 1/-1; background: color-mix(in oklab, currentColor 10%, transparent); }
+  span { display: block; height: .55rem; background: var(--casoon-accent, #c2410c); }
+  @media (forced-colors: active) { span { background: CanvasText; } }
+</style>

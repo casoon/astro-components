@@ -1,0 +1,32 @@
+---
+export interface Props {
+  caption: string;
+  columns: string[];
+  rows: { label: string; values: (string | number)[]; unit?: string }[];
+  class?: string;
+}
+const { caption, columns, rows, class: className } = Astro.props;
+---
+<div class={className} role="region" aria-label={caption} tabindex="0">
+  <table>
+    <caption>{caption}</caption>
+    <thead><tr><td />{columns.map(column => <th scope="col">{column}</th>)}</tr></thead>
+    <tbody>
+      {rows.map(row => (
+        <tr>
+          <th scope="row">{row.label}</th>
+          {row.values.map(value => <td>{value}{row.unit && <small> {row.unit}</small>}</td>)}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+<style>
+  div { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  caption, th, td { padding: .8rem; text-align: end; border-bottom: var(--casoon-border, 1px solid color-mix(in oklab, currentColor 18%, transparent)); }
+  caption, th[scope="row"] { text-align: start; padding-inline-start: 0; }
+  caption { font-weight: 600; }
+  thead { background: var(--casoon-surface, color-mix(in oklab, currentColor 5%, transparent)); }
+  td { white-space: nowrap; }
+</style>

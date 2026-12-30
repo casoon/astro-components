@@ -1,0 +1,13 @@
+---
+import { ImageCompare } from '@casoon/astro-components';
+import { zoomLabels } from './labels';
+import arcade from '../assets/scenes/arcade-day.webp';
+import arcadeDusk from '../assets/scenes/arcade-dusk.webp';
+---
+
+<ImageCompare
+  left={{ src: arcade.src, alt: 'Arcade in daylight', caption: 'Day' }}
+  right={{ src: arcadeDusk.src, alt: 'Arcade at dusk', caption: 'Dusk' }}
+  label="Day and dusk with a shared view"
+  labels={zoomLabels}
+/>

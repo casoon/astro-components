@@ -1,4 +1,6 @@
 ---
+import MotionToggle from './MotionToggle.astro';
+
 export interface Props {
   /** Number of elevation isoline thresholds (default: 9) */
   levels?: number;
@@ -12,6 +14,10 @@ export interface Props {
   accentEvery?: number;
   /** Container CSS height when used standalone (default: "100%") */
   height?: string;
+  /** Show a Pause/Play button (WCAG 2.2.2) */
+  showControls?: boolean;
+  pauseLabel?: string;
+  playLabel?: string;
   class?: string;
 }
 
@@ -22,6 +28,8 @@ const {
   scale = 0.0045,
   accentEvery = 4,
   height = '100%',
+  showControls = false,
+  pauseLabel = 'Pause', playLabel = 'Play',
   class: className = '',
 } = Astro.props;
 ---
@@ -34,9 +42,9 @@ const {
   data-speed={speed}
   data-scale={scale}
   data-accent-every={accentEvery}
-  aria-hidden="true"
 >
-  <canvas></canvas>
+  <canvas aria-hidden="true"></canvas>
+  {showControls && <MotionToggle pauseLabel={pauseLabel} playLabel={playLabel} />}
 </casoon-topo-contours>
 
 <style>
@@ -84,6 +92,7 @@ const {
 
 <script>
   import {
+    bindMotionToggle,
     mountManagedCanvas,
     resolveColorToRgb,
     type ManagedCanvasController,
@@ -99,6 +108,7 @@ const {
 
   class CasoonTopoContours extends HTMLElement {
     #controller: ManagedCanvasController | null = null;
+    #unbindToggle: (() => void) | null = null;
 
     connectedCallback() {
       if (this.#controller) return;
@@ -258,9 +268,11 @@ const {
           }
         },
       });
+      this.#unbindToggle = bindMotionToggle(this, this.#controller);
     }
 
     disconnectedCallback() {
+      this.#unbindToggle?.();
       this.#controller?.destroy();
       this.#controller = null;
     }

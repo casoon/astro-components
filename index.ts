@@ -26,6 +26,24 @@ export { default as TableOfContents } from './components/navigation/TableOfConte
 export { default as MagneticAction } from './components/interaction/MagneticAction.astro';
 export { default as CodeFrame } from './components/editorial/CodeFrame.astro';
 
+// Editorial storytelling, data & media
+export { default as ScrollStory } from './components/section/ScrollStory.astro';
+export { default as MarginNote } from './components/editorial/MarginNote.astro';
+export { default as TextHighlight } from './components/typography/TextHighlight.astro';
+export { default as ChapterNavigation } from './components/navigation/ChapterNavigation.astro';
+export { default as Sparkline } from './components/data/Sparkline.astro';
+export { default as DeltaMetric } from './components/data/DeltaMetric.astro';
+export { default as RangeGauge } from './components/data/RangeGauge.astro';
+export { default as ComparisonBars } from './components/data/ComparisonBars.astro';
+export { default as SpecTable } from './components/data/SpecTable.astro';
+export { default as Timeline } from './components/data/Timeline.astro';
+export { default as ImageSequence } from './components/media/ImageSequence.astro';
+export { default as ImageCompare } from './components/media/ImageCompare.astro';
+export { default as Filmstrip } from './components/media/Filmstrip.astro';
+export { default as HalftoneImage } from './components/media/HalftoneImage.astro';
+export { default as AsciiImage } from './components/media/AsciiImage.astro';
+export { default as NoiseSurface } from './components/surface/NoiseSurface.astro';
+
 // Backwards-compatible v0.3 aliases
 export { default as CanvasGrid } from './components/grid/CanvasGrid.astro';
 export { default as BeforeAfterSlider } from './components/image/BeforeAfterSlider.astro';

@@ -1,0 +1,90 @@
+---
+export interface Props {
+  steps: { title: string; text?: string; src?: string; alt?: string }[];
+  class?: string;
+}
+const { steps, class: className } = Astro.props;
+---
+<casoon-scroll-story class={className} style={{ '--steps': steps.length }}>
+  {steps.map((step, i) => (
+    <>
+      <div class="visual">
+        <slot name={`media-${i}`}>
+          {step.src && <img src={step.src} alt={step.alt ?? ''} loading="lazy" />}
+        </slot>
+      </div>
+      <section tabindex="-1">
+        <span aria-hidden="true">{String(i + 1).padStart(2, '0')} / {String(steps.length).padStart(2, '0')}</span>
+        <h3>{step.title}</h3>
+        <slot name={`step-${i}`}>{step.text && <p>{step.text}</p>}</slot>
+      </section>
+    </>
+  ))}
+</casoon-scroll-story>
+<style>
+  casoon-scroll-story { display: flex; flex-direction: column; gap: 1.5rem; }
+  .visual > img { display: block; width: 100%; height: auto; border-radius: var(--casoon-radius, 10px); }
+  section { line-height: 1.6; }
+  section > span { font: .78rem var(--casoon-mono, monospace); color: var(--casoon-accent, #c2410c); }
+  h3 { margin: .5em 0; font-size: clamp(1.4rem, 3vw, 2.4rem); line-height: 1.12; }
+
+  /* All visuals span the same rows. The DOM keeps each image next to its text. */
+  [data-sticky] {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: repeat(var(--steps), auto);
+    gap: 0 5%;
+  }
+  [data-sticky] .visual {
+    grid-area: 1 / 1 / -1 / 2;
+    position: sticky;
+    top: 16vh;
+    align-self: start;
+    max-height: 72vh;
+    overflow: auto;
+  }
+  /* Transparent instead of hidden: screen readers still reach every image. */
+  [data-sticky] .visual[data-inactive] { opacity: 0; pointer-events: none; }
+  [data-sticky] .visual[inert] { visibility: hidden; }
+  [data-sticky] section {
+    grid-column: 2;
+    min-height: 78svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+</style>
+<script>
+  import { watchScroll } from '../../client/scroll';
+  class ScrollStory extends HTMLElement {
+    cleanup?: () => void;
+    connectedCallback() {
+      const media = Array.from(this.querySelectorAll<HTMLElement>(':scope > .visual'));
+      const steps = Array.from(this.querySelectorAll<HTMLElement>(':scope > section'));
+      const wide = matchMedia('(min-width: 48rem) and (prefers-reduced-motion: no-preference)');
+      const render = () => {
+        this.toggleAttribute('data-sticky', wide.matches);
+        const index = wide.matches
+          ? Math.max(0, steps.filter(el => el.getBoundingClientRect().top <= innerHeight / 2).length - 1)
+          : -1;
+        media.forEach((el, i) => {
+          const hide = index >= 0 && index !== i;
+          if (hide && el.contains(document.activeElement)) {
+            steps[index].focus({ preventScroll: true });
+          }
+          el.toggleAttribute('data-inactive', hide);
+          const inert = hide && !!el.querySelector('a, button, input, [tabindex]');
+          if (el.inert !== inert) el.inert = inert;
+        });
+      };
+      wide.addEventListener('change', render);
+      const stop = watchScroll(this, render);
+      this.cleanup = () => {
+        stop();
+        wide.removeEventListener('change', render);
+      };
+    }
+    disconnectedCallback() { this.cleanup?.(); }
+  }
+  if (!customElements.get('casoon-scroll-story')) customElements.define('casoon-scroll-story', ScrollStory);
+</script>

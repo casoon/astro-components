@@ -1,0 +1,67 @@
+---
+export interface Props {
+  frames: string[];
+  alt: string;
+  scrollHeight?: string;
+  preload?: number;
+  class?: string;
+}
+const { frames, alt, scrollHeight = '240vh', preload = 2, class: className } = Astro.props;
+---
+<casoon-image-sequence class={className} style={{ '--length': scrollHeight }}
+  data-frames={JSON.stringify(frames)} data-preload={preload}>
+  <img src={frames[0]} alt={alt} loading="lazy" />
+</casoon-image-sequence>
+<style>
+  casoon-image-sequence { display: block; }
+  img { display: block; width: 100%; max-height: 80svh; object-fit: contain; }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-active] { height: var(--length); }
+    [data-active] img { position: sticky; top: 10vh; }
+  }
+</style>
+<script>
+  import { progress, watchScroll } from '../../client/scroll';
+  class ImageSequence extends HTMLElement {
+    cleanup?: () => void;
+    connectedCallback() {
+      const frames: string[] = JSON.parse(this.dataset.frames!);
+      const radius = Math.max(0, Math.floor(Number(this.dataset.preload)));
+      const img = this.querySelector('img')!;
+      const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      const pool = new Map<number, HTMLImageElement>();
+      let current = -1;
+      const render = () => {
+        this.toggleAttribute('data-active', !motion.matches);
+        const { top, bottom, height } = this.getBoundingClientRect();
+        if (!motion.matches && (top > 1.5 * innerHeight || bottom < -.5 * innerHeight)) {
+          pool.clear();
+          current = -1;
+          return;
+        }
+        const index = motion.matches ? 0 : Math.round(progress(top, height) * (frames.length - 1));
+        if (index === current) return;
+        current = index;
+        img.src = frames[index];
+        for (const key of pool.keys()) if (Math.abs(key - index) > radius) pool.delete(key);
+        if (motion.matches) { pool.clear(); return; }
+        for (let i = Math.max(0, index - radius); i <= Math.min(index + radius, frames.length - 1); i++) {
+          if (i === index || pool.has(i)) continue;
+          const preload = new Image();
+          preload.src = frames[i];
+          pool.set(i, preload);
+        }
+      };
+      const stop = watchScroll(this, render);
+      const changeMotion = () => { current = -1; render(); };
+      motion.addEventListener('change', changeMotion);
+      this.cleanup = () => {
+        stop();
+        pool.clear();
+        motion.removeEventListener('change', changeMotion);
+      };
+    }
+    disconnectedCallback() { this.cleanup?.(); }
+  }
+  if (!customElements.get('casoon-image-sequence')) customElements.define('casoon-image-sequence', ImageSequence);
+</script>

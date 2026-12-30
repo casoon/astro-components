@@ -1,0 +1,8 @@
+---
+import { TabularMetric } from '@casoon/astro-components';
+---
+
+<div style="display: grid; gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr))">
+  <TabularMetric locale="en-US" value={1284} label="Visitors per day" />
+  <TabularMetric locale="en-US" value={97.4} decimals={1} suffix="%" label="Uptime" meta="Last 30 days" />
+</div>

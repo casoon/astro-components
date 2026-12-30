@@ -30,3 +30,27 @@ jobs:
 
       - name: Verify npm package tarball
         run: npm pack --dry-run
+
+  site:
+    name: Build project site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
+
+      - name: Typecheck & build site
+        working-directory: site
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm astro check
+          pnpm build

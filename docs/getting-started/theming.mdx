@@ -1,0 +1,40 @@
+---
+title: Theming
+description: Five CSS variables adapt the components to your design.
+order: 3
+---
+
+The components inherit font and text colour from the page. These variables control the rest:
+
+| Variable | Used for |
+| --- | --- |
+| `--casoon-accent` | Handles, markers, lines and highlighted parts. |
+| `--casoon-surface` | Background of cards, tables and frames. |
+| `--casoon-border` | Borders, as a complete value such as `1px solid #ccc`. |
+| `--casoon-radius` | Rounded corners. |
+| `--casoon-mono` | Font for code, counters and small captions. |
+
+Set them once for the whole site:
+
+```css
+:root {
+  color-scheme: light dark;
+  --casoon-accent: light-dark(#026f88, #62c6dd);
+  --casoon-surface: light-dark(#ffffff, #24201d);
+  --casoon-border: 1px solid color-mix(in oklab, currentColor 16%, transparent);
+  --casoon-radius: 12px;
+  --casoon-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+```
+
+Or on a single element, to give one part of the page another accent:
+
+```astro
+<div style="--casoon-accent: #c2410c">
+  <RangeGauge label="Load" value={63} target={[45, 70]} unit=" %" />
+</div>
+```
+
+## Light and dark
+
+The defaults use `light-dark()` and follow `color-scheme`. Canvas components redraw when the system setting changes or when `class`, `style` or `data-theme` changes on `<html>`. Switch the theme of this page to see it.

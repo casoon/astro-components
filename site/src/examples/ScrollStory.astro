@@ -1,0 +1,17 @@
+---
+import { BeforeAfter, ScrollStory, TextHighlight } from '@casoon/astro-components';
+import lines from '../assets/scenes/courtyard-lines.webp';
+import day from '../assets/scenes/courtyard-day.webp';
+import dusk from '../assets/scenes/courtyard-dusk.webp';
+---
+
+<ScrollStory
+  steps={[
+    { title: 'Drawing', text: 'The line drawing fixes the order of arcade, tower and basin.', src: lines.src, alt: 'Line drawing of the courtyard' },
+    { title: 'Material' },
+    { title: 'Light', text: 'After sunset the lamps behind the arcade take over.', src: dusk.src, alt: 'Courtyard at dusk' },
+  ]}
+>
+  <BeforeAfter slot="media-1" before={lines.src} after={day.src} labelBefore="Drawing" labelAfter="Material" />
+  <p slot="step-1">A step can hold any component. <TextHighlight>Drag the handle</TextHighlight> to compare.</p>
+</ScrollStory>

@@ -1,0 +1,21 @@
+---
+export interface Props {
+  values: number[];
+  label: string;
+  class?: string;
+}
+const { values, label, class: className } = Astro.props;
+const min = Math.min(...values);
+const max = Math.max(...values);
+const points = values.map((value, i) => [
+  values.length === 1 ? 80 : 3 + 154 * i / (values.length - 1),
+  max === min ? 22 : 41 - 38 * (value - min) / (max - min),
+]);
+---
+<svg class={className} viewBox="0 0 160 44" role="img" aria-label={label}>
+  <polyline points={points.map(p => p.join(',')).join(' ')} fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+  {points.length > 0 && <circle cx={points[points.length - 1][0]} cy={points[points.length - 1][1]} r="3" fill="currentColor" />}
+</svg>
+<style>
+  svg { display: block; width: min(100%, 12rem); color: var(--casoon-accent, #c2410c); }
+</style>

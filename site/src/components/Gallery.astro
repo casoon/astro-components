@@ -1,0 +1,147 @@
+---
+/** The examples page: every component running, group by group, each linked to its docs section. */
+import { url } from '@casoon/pages-theme/url';
+import { groups } from '../examples';
+import Stage from './Stage.astro';
+
+interface Props {
+  lang: 'en' | 'de';
+  title: string;
+  lead: string;
+  /** Link text below an example. */
+  link: string;
+  /** German sentences by component name; English ones come from the example list. */
+  texts?: Record<string, string>;
+}
+const { lang, title, lead, link, texts } = Astro.props;
+const wide = ['ScrollMaskHero', 'ScrollStory', 'ImageSequence', 'ImageDither', 'HotspotStage', 'ImageZoom', 'ImageCompare', 'Filmstrip', 'HorizontalReel', 'MarqueeTicker', 'NoiseSurface', 'StickyStack', 'ChapterNavigation', 'StaggerText'];
+---
+
+<div class="gallery">
+  <header>
+    <h1>{title}</h1>
+    <p>{lead}</p>
+    <nav aria-label={title}>
+      {groups.map((g) => <a href={`#${g.id}`}>{lang === 'de' ? g.titleDe : g.title}</a>)}
+    </nav>
+  </header>
+  {
+    groups.map((g) => (
+      <section id={g.id}>
+        <h2>{lang === 'de' ? g.titleDe : g.title}</h2>
+        <div class="grid">
+          {g.items.map((item) => (
+            <article id={item.name.toLowerCase()} class:list={[wide.includes(item.name) && 'wide']}>
+              <h3>{item.name}</h3>
+              <p>{texts?.[item.name] ?? item.text}</p>
+              <Stage name={item.name} label={`${item.name}, live`} />
+              <a class="more" href={`${url(`docs/components/${g.id}/`)}#${item.name.toLowerCase()}`}>
+                {link}<span class="sr"> {item.name}</span>
+              </a>
+            </article>
+          ))}
+        </div>
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .gallery {
+    max-width: var(--max-wide);
+    margin: 0 auto;
+    padding: clamp(40px, 6vw, 80px) var(--gutter) var(--section-y);
+  }
+  h1 {
+    margin: 0 0 16px;
+    color: var(--heading);
+    font-family: var(--font-display);
+    font-size: var(--h-section);
+    font-weight: var(--h-weight);
+    letter-spacing: var(--h-tracking);
+    line-height: 1.1;
+  }
+  header p {
+    max-width: 62ch;
+    margin: 0;
+    font-size: var(--text-lg);
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 28px;
+  }
+  nav a {
+    padding: 7px 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 99px;
+    color: var(--heading);
+    font-size: var(--text-sm);
+  }
+  nav a:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  section {
+    margin-top: clamp(56px, 7vw, 96px);
+    scroll-margin-top: calc(var(--header-h) + 16px);
+  }
+  h2 {
+    margin: 0 0 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-strong);
+    color: var(--heading);
+    font-family: var(--font-display);
+    font-size: var(--h-sub);
+    font-weight: var(--h-weight);
+    letter-spacing: var(--h-tracking);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: dense;
+    gap: 48px 28px;
+  }
+  article {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    scroll-margin-top: calc(var(--header-h) + 16px);
+  }
+  .wide {
+    grid-column: 1 / -1;
+  }
+  article > h3 {
+    margin: 0;
+    color: var(--heading);
+    font-family: var(--font-mono);
+    font-size: var(--text-md);
+    font-weight: 500;
+  }
+  article > p {
+    margin: 4px 0 16px;
+    color: var(--muted);
+    font-size: var(--text-md);
+  }
+  .more {
+    align-self: start;
+    margin-top: 12px;
+    color: var(--accent);
+    font-size: var(--text-sm);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  @media (max-width: 760px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

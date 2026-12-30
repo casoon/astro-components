@@ -1,0 +1,48 @@
+---
+title: Installation
+description: Add the package to an Astro project.
+order: 1
+---
+
+<Tabs tabs={[{ id: 'npm', label: 'npm' }, { id: 'pnpm', label: 'pnpm' }]}>
+  <Fragment slot="npm">
+
+```bash
+npm install @casoon/astro-components
+```
+
+  </Fragment>
+  <Fragment slot="pnpm">
+
+```bash
+pnpm add @casoon/astro-components
+```
+
+  </Fragment>
+</Tabs>
+
+The package needs Astro 5, 6 or 7. It has no dependencies of its own and no integration to register.
+
+## Import
+
+Import by name:
+
+```astro
+---
+import { BeforeAfter, MarginNote } from '@casoon/astro-components';
+---
+```
+
+Or import one component from its own path:
+
+```astro
+---
+import BeforeAfter from '@casoon/astro-components/BeforeAfter';
+---
+```
+
+The components are `.astro` files. Astro compiles them with your site. They do not work in React, Vue or Svelte files, but you can place them around such islands.
+
+## Coming from 0.3
+
+`CanvasGrid`, `BeforeAfterSlider`, `HeroSection` and `FlockingPixelSwarms` are still exported. They point to `HairlineGrid`, `BeforeAfter`, `ScrollMaskHero` and `FlockingSwarms`. `MovingBackground`, `MovingBackground2` and `PixelGridBackground` are gone.

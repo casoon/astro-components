@@ -1,0 +1,14 @@
+---
+import { CodeFrame } from '@casoon/astro-components';
+---
+
+<CodeFrame
+  copyLabel="Copy"
+  copiedLabel="Copied"
+  errorLabel="Failed"
+  filesLabel="Files"
+  files={[
+    { title: 'size.ts', lang: 'ts', syntax: true, highlight: [2], code: "export const gap = '1rem';\nexport const columns = 12;" },
+    { title: 'size.diff', lang: 'diff', diff: true, code: "- export const gap = '1rem';\n+ export const gap = '1.5rem';" },
+  ]}
+/>

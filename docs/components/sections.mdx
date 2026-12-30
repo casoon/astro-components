@@ -1,0 +1,83 @@
+---
+title: Sections
+description: Openings, stacks and rows for the structure of a page.
+order: 6
+---
+
+## ScrollMaskHero
+
+Starts as a window onto an image and opens to the full width on scroll. The motion comes from a CSS view timeline; browsers without one get a small script. With reduced motion the image is open from the start.
+
+<Example name="ScrollMaskHero" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `title` | `string` | – | Heading, rendered as `<h1>`. |
+| `kicker` | `string` | – | Small line above the heading. |
+| `subtitle` | `string` | – | Text below the heading. |
+| `mediaSrc` | `string` | – | Image URL. |
+| `mediaAlt` | `string` | `''` | Alternative text of the image. |
+| `scrollHeight` | `string` | `'200vh'` | Length of the scroll distance. |
+| `initialInset` | `string` | `'14% 18% round 16px'` | Shape at the start, as in CSS `inset()`. |
+| `class` | `string` | – | Class on the outer element. |
+
+The slot `media` takes a video, a picture or a surface instead of `mediaSrc`. The default slot replaces the text, so you can choose the heading level yourself.
+
+## StickyStack
+
+Cards stop below each other at the top of the window, so the headings of earlier cards stay visible. The wrapper holds `StickyStackItem` elements. No script.
+
+<Example name="StickyStack" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `topOffset` | `string` | `'5.5rem'` | Distance of the first card from the top. |
+| `stepOffset` | `string` | `'1.35rem'` | Extra distance per card. |
+| `gap` | `string` | `'2.5rem'` | Space between the cards. |
+| `class` | `string` | – | Class on the outer element. |
+
+### StickyStackItem
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `title` | `string` | required | Heading of the card, an `<h3>`. |
+| `index` | `number` | `0` | Position in the stack, starting at 0. |
+| `code` | `string` | `index + 1` | Number shown on the card. |
+| `tag` | `string` | – | Short note at the right edge. |
+| `class` | `string` | – | Class on the card. |
+
+## HorizontalReel
+
+A row of slides that snaps into place. Every element in the slot becomes a slide. Buttons, a counter and the arrow keys move it.
+
+<Example name="HorizontalReel" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `label` | `string` | `'Galerie'` | Accessible name of the row. |
+| `itemWidth` | `string` | `'min(82vw, 420px)'` | Width of a slide. |
+| `gap` | `string` | `'1.25rem'` | Space between slides. |
+| `thumbnails` | `{ src, label }[]` | – | Thumbnails below the row, one per slide. |
+| `progress` | `boolean` | – | Shows a progress bar. |
+| `syncGroup` | `string` | – | Rows with the same name show the same position. |
+| `labels` | `ReelLabels` | German | `previous`, `next`, `carousel`, `slide` and `of`. |
+| `class` | `string` | – | Class on the outer element. |
+
+## MarqueeTicker
+
+A line of text that runs without end. It stops on hover, on focus and with its button. With reduced motion it becomes a row to scroll by hand.
+
+<Example name="MarqueeTicker" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `items` | `string[]` | `[]` | Entries. Or pass your own elements as slot. |
+| `duration` | `number` | `28` | Seconds for one round. |
+| `direction` | `'left' \| 'right'` | `'left'` | Direction. |
+| `separator` | `string` | `'·'` | Character between entries. |
+| `pauseOnHover` | `boolean` | `true` | Stops on hover and focus. |
+| `showControls` | `boolean` | `true` | Shows the pause button. Keep it, or offer another way to pause (WCAG 2.2.2). |
+| `label` | `string` | `'Laufband'` | Accessible name. |
+| `pauseLabel` | `string` | `'Pause'` | Label while running. |
+| `playLabel` | `string` | `'Play'` | Label while paused. |
+| `class` | `string` | – | Class on the outer element. |

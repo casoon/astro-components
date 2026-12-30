@@ -1,0 +1,55 @@
+---
+title: Storytelling
+description: Text and images that belong together, for articles and case studies.
+order: 5
+---
+
+## ScrollStory
+
+The text scrolls while the image beside it stays and changes with each step. Below 48rem, with reduced motion and without JavaScript, every image stands next to its text.
+
+<Example name="ScrollStory" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `steps` | `{ title, text?, src?, alt? }[]` | required | The steps, each with a heading, text and image. |
+| `class` | `string` | – | Class on the outer element. |
+
+The slots `media-0`, `media-1` … replace an image, `step-0`, `step-1` … replace a text. The image can only stay in place if no parent element clips or scrolls its content (`overflow: hidden` or `auto`).
+
+## MarginNote
+
+A note beside the text. Below 52rem it folds into a disclosure. The slot holds the note.
+
+<Example name="MarginNote" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `label` | `string` | `'Anmerkung'` | Heading of the note. |
+| `class` | `string` | – | Class on the outer element. |
+
+## TextHighlight
+
+Marks a passage like a highlighter pen. The stroke grows while scrolling where the browser supports scroll timelines, elsewhere it is simply there. No script.
+
+<Example name="TextHighlight" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `color` | `string` | `--casoon-accent` at 34 % | Colour of the marker. |
+| `class` | `string` | – | Class on the outer element. |
+
+## ChapterNavigation
+
+Links to the neighbouring chapters and shows how far the reader is. No script.
+
+<Example name="ChapterNavigation" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `chapters` | `{ title, href }[]` | required | All chapters in order. |
+| `current` | `number` | required | Index of the current chapter, starting at 0. |
+| `label` | `string` | `'Kapitel'` | Accessible name of the navigation. |
+| `previousLabel` | `string` | `'Vorheriges Kapitel'` | Read out before the title of the previous chapter. |
+| `nextLabel` | `string` | `'Nächstes Kapitel'` | Read out before the title of the next chapter. |
+| `class` | `string` | – | Class on the outer element. |

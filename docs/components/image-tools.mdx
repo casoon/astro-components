@@ -1,0 +1,106 @@
+---
+title: Image tools
+description: Compare, enlarge and annotate images.
+order: 1
+---
+
+## BeforeAfter
+
+Lays two versions of an image on top of each other. The handle is a native range input, so it works with a pointer, by touch and with the arrow keys. A key press moves it by 2 %, with `Shift` by 10 %. Pass images as URLs or in the slots `before` and `after`.
+
+<Example name="BeforeAfter" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `before` | `string` | – | URL of the first image, instead of the slot. |
+| `after` | `string` | – | URL of the second image, instead of the slot. |
+| `altBefore` | `string` | `'Vorher'` | Alternative text of the first image. |
+| `altAfter` | `string` | `'Nachher'` | Alternative text of the second image. |
+| `labelBefore` | `string` | `altBefore` | Visible label; `''` hides it. In toggle mode the text of the button. |
+| `labelAfter` | `string` | `altAfter` | The same for the second image. |
+| `mode` | `'slider' \| 'toggle'` | `'slider'` | Handle, or a button that switches between the two. |
+| `initial` | `number` | `50` | Position at the start, in percent. With `mode="toggle"` the default is `100`. |
+| `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` | Direction of the handle. |
+| `aspectRatio` | `string` | – | CSS aspect ratio, e.g. `'16 / 10'`. |
+| `syncGroup` | `string` | – | Comparisons with the same name share their position. |
+| `demo` | `boolean` | `false` | Moves the handle once when it first comes into view. Stops on input. |
+| `ariaLabel` | `string` | `'Bildvergleich verschieben'` | Accessible name of the handle. |
+| `class` | `string` | – | Class on the outer element. |
+
+## ImageZoom
+
+Opens the image in a native `<dialog>`. Zoom with `+`, `−`, two fingers or the buttons, move by dragging or with the arrow keys, reset with `0`. In a group `←` and `→` go to the next image. Escape closes the dialog and returns the focus to the image.
+
+<Example name="ImageZoom" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `src` | `string` | – | Image URL. Leave it out and pass an `<img>` or `<Image />` as slot instead. |
+| `zoomSrc` | `string` | `src` | Larger file for the dialog. |
+| `alt` | `string` | `''` | Alternative text. |
+| `caption` | `string` | – | Caption below the image. |
+| `group` | `string` | – | Images with the same name can be paged through, in document order. |
+| `triggerLabel` | `string` | `'Bild vergrößern'` | Accessible name of the button. |
+| `dialogLabel` | `string` | `'Bildansicht'` | Accessible name of the dialog. |
+| `labels` | `ZoomLabels` | German | `previous`, `next`, `close`, `zoomIn`, `zoomOut` and `reset`. |
+| `class` | `string` | – | Class on the outer element. |
+
+## DetailLoupe
+
+Shows a magnified detail under the pointer or finger. With the keyboard, focus the image and move the lens with the arrow keys.
+
+<Example name="DetailLoupe" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `src` | `string` | – | Image URL. Leave it out and pass an `<img>` or `<Image />` as slot instead. |
+| `zoomSrc` | `string` | `src` | Larger file for the lens. |
+| `alt` | `string` | `''` | Alternative text. |
+| `caption` | `string` | – | Caption below the image. |
+| `zoom` | `number` | `2.5` | Magnification. |
+| `lensSize` | `number` | `168` | Diameter of the lens in CSS pixels. |
+| `shape` | `'circle' \| 'square'` | `'circle'` | Shape of the lens. |
+| `badge` | `string` | `'LUPE'` | Text on the badge in the corner. |
+| `ariaLabel` | `string` | German | Accessible name of the control. |
+| `class` | `string` | – | Class on the outer element. |
+
+## HotspotStage
+
+Places numbered pins on an image. Each pin opens a popover next to it, using the Popover API and CSS anchor positioning. All coordinates are percentages of the image.
+
+<Example name="HotspotStage" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `src` | `string` | – | Image URL. Leave it out and pass an `<img>` or `<Image />` as slot instead. |
+| `alt` | `string` | `''` | Alternative text. |
+| `caption` | `string` | – | Caption below the image. |
+| `pins` | `HotspotPin[]` | required | See below. |
+| `legend` | `boolean` | `false` | Lists all pins below the image as a second way to open them. |
+| `class` | `string` | – | Class on the outer element. |
+
+A pin has these fields:
+
+| Field | Type | Purpose |
+| --- | --- | --- |
+| `x`, `y` | `number` | Position of the pin. |
+| `label` | `string` | Title of the popover. |
+| `detail` | `string` | Text of the popover. |
+| `target` | `{ x, y }` | A point the pin is connected to by a line. |
+| `code` | `string` | Text on the pin instead of `01`, `02` … |
+
+The slots `pin-0`, `pin-1` and so on replace the text of a popover, for example to add a link.
+
+## ImageCompare
+
+Shows two images side by side. Zoom and position apply to both. The keys are the same as in `ImageZoom`. In the enlarged images a click moves that point to the centre. Use images with the same aspect ratio.
+
+<Example name="ImageCompare" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `left` | `{ src, alt, caption? }` | required | Left image. |
+| `right` | `{ src, alt, caption? }` | required | Right image. |
+| `label` | `string` | `'Bildvergleich'` | Accessible name of the pair. |
+| `labels` | `ZoomLabels` | German | `zoomIn`, `zoomOut` and `reset`. |
+| `class` | `string` | – | Class on the outer element. |

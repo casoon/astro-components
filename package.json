@@ -31,7 +31,23 @@
     "./BeforeAfterSlider": "./components/image/BeforeAfterSlider.astro",
     "./HeroSection": "./components/section/HeroSection.astro",
     "./FlockingPixelSwarms": "./components/animation/FlockingPixelSwarms.astro",
-    "./client/canvas": "./client/canvas.ts"
+    "./client/canvas": "./client/canvas.ts",
+    "./ScrollStory": "./components/section/ScrollStory.astro",
+    "./MarginNote": "./components/editorial/MarginNote.astro",
+    "./TextHighlight": "./components/typography/TextHighlight.astro",
+    "./ChapterNavigation": "./components/navigation/ChapterNavigation.astro",
+    "./Sparkline": "./components/data/Sparkline.astro",
+    "./DeltaMetric": "./components/data/DeltaMetric.astro",
+    "./RangeGauge": "./components/data/RangeGauge.astro",
+    "./ComparisonBars": "./components/data/ComparisonBars.astro",
+    "./SpecTable": "./components/data/SpecTable.astro",
+    "./Timeline": "./components/data/Timeline.astro",
+    "./ImageSequence": "./components/media/ImageSequence.astro",
+    "./ImageCompare": "./components/media/ImageCompare.astro",
+    "./Filmstrip": "./components/media/Filmstrip.astro",
+    "./HalftoneImage": "./components/media/HalftoneImage.astro",
+    "./AsciiImage": "./components/media/AsciiImage.astro",
+    "./NoiseSurface": "./components/surface/NoiseSurface.astro"
   },
   "files": [
     "index.ts",
@@ -47,7 +63,8 @@
     "build": "astro check && astro check --root playground && astro build --root playground",
     "preview": "astro preview --root playground",
     "check": "astro check && astro check --root playground",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "test:e2e": "playwright test"
   },
   "keywords": [
     "astro",
@@ -79,6 +96,8 @@
   "homepage": "https://casoon.github.io/astro-components/",
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "astro": "^7.5.3",
     "typescript": "^6.0.3"
   }
