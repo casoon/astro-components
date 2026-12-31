@@ -1,0 +1,25 @@
+---
+import { HorizontalReel } from '@casoon/astro-components';
+import { Image } from 'astro:assets';
+import { reelLabels } from './labels';
+import arcade from '../assets/scenes/arcade-day.webp';
+import basin from '../assets/scenes/basin-day.webp';
+import tower from '../assets/scenes/tower-day.webp';
+import dusk from '../assets/scenes/courtyard-dusk.webp';
+
+const views = [
+  { image: arcade, title: 'Arcade' },
+  { image: basin, title: 'Basin' },
+  { image: tower, title: 'Tower' },
+  { image: dusk, title: 'Courtyard at dusk' },
+];
+---
+
+<HorizontalReel label="Views of the courtyard" labels={reelLabels} itemWidth="min(78vw, 380px)" progress>
+  {views.map(({ image, title }) => (
+    <figure style="margin: 0">
+      <Image src={image} alt={title} width={760} style="width: 100%; height: auto; border-radius: 10px" />
+      <figcaption>{title}</figcaption>
+    </figure>
+  ))}
+</HorizontalReel>

@@ -1,0 +1,17 @@
+---
+import Base from '@casoon/pages-theme/layouts/Base.astro';
+import { url } from '@casoon/pages-theme/url';
+import Gallery from '../components/Gallery.astro';
+import { componentCount } from '../facts';
+
+const lead = `All ${componentCount} components, running in this page. Each one links to its code and props.`;
+---
+
+<Base
+  title="Examples"
+  description={lead}
+  lang="en"
+  alternates={[{ lang: 'en', href: url('demo/') }, { lang: 'de', href: url('de/demo/') }]}
+>
+  <Gallery lang="en" title="Examples" lead={lead} link="Code and props" />
+</Base>

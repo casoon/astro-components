@@ -143,7 +143,7 @@ const hasDefaultSlot = Astro.slots.has('default');
 
   .hero-kicker {
     margin: 0 0 0.85rem;
-    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-family: var(--casoon-mono, ui-monospace, 'SF Mono', Menlo, monospace);
     font-size: 0.75rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -194,13 +194,18 @@ const hasDefaultSlot = Astro.slots.has('default');
       }
 
       .hero-aperture {
-        animation: casoon-aperture-open auto linear both;
+        /* Longhands: minifiers merge the timeline into the shorthand, which browsers reject. */
+        animation-name: casoon-aperture-open;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
         animation-timeline: --casoon-hero-tl;
         animation-range: contain 0% contain 85%;
       }
 
       .hero-media {
-        animation: casoon-media-settle auto linear both;
+        animation-name: casoon-media-settle;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
         animation-timeline: --casoon-hero-tl;
         animation-range: contain 0% contain 100%;
       }

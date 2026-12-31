@@ -12,6 +12,8 @@ export interface Props {
   pauseOnHover?: boolean;
   /** Render accessible keyboard Pause/Play control per WCAG 2.2.2 (default: true) */
   showControls?: boolean;
+  pauseLabel?: string;
+  playLabel?: string;
   /** Accessible label for the ticker region */
   label?: string;
   class?: string;
@@ -25,6 +27,7 @@ const {
   pauseOnHover = true,
   showControls = true,
   label = 'Laufband',
+  pauseLabel = 'Pause', playLabel = 'Play',
   class: className = '',
 } = Astro.props;
 
@@ -36,7 +39,7 @@ const hasSlot = Astro.slots.has('default');
   style={`--marquee-duration:${duration}s;--marquee-dir:${direction === 'right' ? 'reverse' : 'normal'};`}
 >
   <div class="marquee-shell" role="region" aria-label={label}>
-    <div class="marquee-viewport">
+    <div class="marquee-viewport" role="group" aria-label={label}>
       <div class="marquee-rail">
         <div class="marquee-group">
           {
@@ -69,8 +72,8 @@ const hasSlot = Astro.slots.has('default');
 
     {
       showControls && (
-        <button type="button" class="marquee-toggle" data-action="toggle">
-          Pause
+        <button type="button" class="marquee-toggle" data-action="toggle" data-play={playLabel} data-pause={pauseLabel}>
+          {pauseLabel}
         </button>
       )
     }
@@ -98,6 +101,11 @@ const hasSlot = Astro.slots.has('default');
     mask-image: linear-gradient(to right, transparent 0, #000 3rem, #000 calc(100% - 3rem), transparent 100%);
   }
 
+  .marquee-viewport:focus-visible {
+    outline: 2px solid var(--casoon-accent, #c2410c);
+    outline-offset: 2px;
+  }
+
   .marquee-rail {
     display: flex;
     width: max-content;
@@ -114,7 +122,7 @@ const hasSlot = Astro.slots.has('default');
     align-items: center;
     gap: 1.35rem;
     padding-inline-end: 1.35rem;
-    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-family: var(--casoon-mono, ui-monospace, 'SF Mono', Menlo, monospace);
     font-size: 0.78rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -163,20 +171,24 @@ const hasSlot = Astro.slots.has('default');
   }
 
   .marquee-toggle {
+    position: relative;
     flex: none;
     min-inline-size: 28px;
     min-block-size: 26px;
     padding: 0.2rem 0.55rem;
     border-radius: 6px;
-    border: 1px solid color-mix(in oklab, currentColor 18%, transparent);
+    border: var(--casoon-border, 1px solid color-mix(in oklab, currentColor 18%, transparent));
     background: transparent;
     color: inherit;
-    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-family: var(--casoon-mono, ui-monospace, 'SF Mono', Menlo, monospace);
     font-size: 0.68rem;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     cursor: pointer;
   }
+
+  /* 44px target without a taller ticker */
+  .marquee-toggle::after { content: ''; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); }
 
   .marquee-toggle:focus-visible {
     outline: 2px solid var(--casoon-accent, #c2410c);
@@ -198,20 +210,35 @@ const hasSlot = Astro.slots.has('default');
       if (rail && groups.length === 1 && groups[0]) {
         const clone = groups[0].cloneNode(true) as HTMLElement;
         clone.setAttribute('aria-hidden', 'true');
+        clone.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
         clone.querySelectorAll('a, button, input, [tabindex]').forEach((el) => {
           el.setAttribute('tabindex', '-1');
         });
         rail.append(clone);
       }
 
+      // With reduced motion the row scrolls by hand, so the keyboard has to reach it.
+      const viewport = this.querySelector<HTMLElement>('.marquee-viewport')!;
+      const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      const updateFocus = () => {
+        if (motion.matches) viewport.setAttribute('tabindex', '0');
+        else viewport.removeAttribute('tabindex');
+      };
+      updateFocus();
+      motion.addEventListener('change', updateFocus);
+      this.#cleanup = () => motion.removeEventListener('change', updateFocus);
+
       const btn = this.querySelector<HTMLButtonElement>('[data-action="toggle"]');
       if (btn) {
         const onToggle = () => {
           const paused = this.classList.toggle('is-paused');
-          btn.textContent = paused ? 'Play' : 'Pause';
+          btn.textContent = paused ? btn.dataset.play! : btn.dataset.pause!;
         };
         btn.addEventListener('click', onToggle);
-        this.#cleanup = () => btn.removeEventListener('click', onToggle);
+        this.#cleanup = () => {
+          motion.removeEventListener('change', updateFocus);
+          btn.removeEventListener('click', onToggle);
+        };
       }
     }
 

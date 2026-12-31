@@ -1,0 +1,41 @@
+---
+export interface Props {
+  value: number;
+  label: string;
+  min?: number;
+  max?: number;
+  target?: [number, number];
+  /** Read out before the target range. */
+  targetLabel?: string;
+  unit?: string;
+  class?: string;
+}
+const { value, label, min = 0, max = 100, target, targetLabel = 'Zielbereich', unit = '', class: className } = Astro.props;
+const position = (n: number) => Math.min(100, Math.max(0, 100 * (n - min) / (max - min)));
+---
+<figure class={className}>
+  <figcaption>{label} <strong>{value}{unit}</strong></figcaption>
+  <div class="scale" aria-hidden="true">
+    {target && <span style={{ left: position(target[0]) + '%', right: 100 - position(target[1]) + '%' }} />}
+    <i style={{ left: position(value) + '%' }} />
+  </div>
+  <div class="range">
+    <span>{min}{unit}</span>
+    {target && <strong><span aria-hidden="true">◎ </span><span class="sr-only">{targetLabel}: </span>{target[0]}–{target[1]}{unit}</strong>}
+    <span>{max}{unit}</span>
+  </div>
+</figure>
+<style>
+  figure { margin: 0; font-variant-numeric: tabular-nums; }
+  figcaption, .range { display: flex; justify-content: space-between; gap: .5rem; }
+  .range { font-size: .82em; }
+  .scale { height: 1.5rem; position: relative; margin: .85rem 2px; background: repeating-linear-gradient(to right, currentColor 0 1px, transparent 1px 5%) left bottom / 100% 45% no-repeat; border-block-end: 1px solid; }
+  .scale span { position: absolute; inset-block: 0; background: var(--casoon-accent, #c2410c); opacity: .35; }
+  i { position: absolute; inset-block: -.25rem; width: 3px; transform: translateX(-50%); background: currentColor; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (forced-colors: active) {
+    .scale { background: none; }
+    .scale span { background: Highlight; }
+    i { background: CanvasText; }
+  }
+</style>

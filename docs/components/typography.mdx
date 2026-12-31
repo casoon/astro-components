@@ -1,0 +1,44 @@
+---
+title: Typography
+description: Headlines and key figures that move into place.
+order: 8
+---
+
+## StaggerText
+
+Splits the text at build time with `Intl.Segmenter`, so nothing shifts when the page loads. Screen readers get the whole text.
+
+<Example name="StaggerText" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `text` | `string` | required | The text. |
+| `as` | `'h1'` … `'h4' \| 'p' \| 'span' \| 'blockquote'` | `'h2'` | Element to render. |
+| `by` | `'words' \| 'chars' \| 'lines'` | `'words'` | Unit that moves. Lines split at line breaks in the text. |
+| `variant` | `'mask' \| 'slide' \| 'blur'` | `'mask'` | Kind of motion. |
+| `locale` | `string` | `'de'` | Language for word boundaries. |
+| `staggerMs` | `number` | `32` / `15` | Delay between two units: words / characters and lines. |
+| `delayMs` | `number` | `0` | Delay before the first. |
+| `class` | `string` | – | Class on the outer element. |
+
+## TabularMetric
+
+A key figure. The final value is in the HTML; the count-up runs once when the figure comes into view.
+
+<Example name="TabularMetric" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `value` | `number` | required | The value. |
+| `label` | `string` | required | What is measured. |
+| `prefix` | `string` | `''` | Text before the value. |
+| `suffix` | `string` | `''` | Text after the value. |
+| `decimals` | `number` | `0` | Decimal places. |
+| `locale` | `string` | `'de-DE'` | Number format. |
+| `meta` | `string` | – | Note below the figure. |
+| `animate` | `boolean` | `true` | Counts up. |
+| `previous` | `number` | – | Previous value; adds the difference. |
+| `previousLabel` | `string` | `'Vorher'` | Label of the previous value. |
+| `series` | `number[]` | – | Adds a `Sparkline`. |
+| `seriesLabel` | `string` | – | Text alternative of the line. |
+| `class` | `string` | – | Class on the outer element. |

@@ -1,0 +1,57 @@
+---
+title: Print effects
+description: Reduce an image to dots, pixels or characters in the browser.
+order: 3
+---
+
+The canvas can only read images from the same domain or with CORS headers. If it cannot, the original image stays visible. The effects redraw when the size or the colour scheme changes.
+
+## ImageDither
+
+Reduces an image to a few colours. By default the original appears on hover and focus.
+
+<Example name="ImageDither" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `src` | `string` | – | Image URL. Leave it out and pass an `<img>` or `<Image />` as slot instead. |
+| `alt` | `string` | `''` | Alternative text. |
+| `caption` | `string` | – | Caption below the image. |
+| `algorithm` | `'atkinson' \| 'bayer' \| 'floyd-steinberg' \| 'duotone'` | `'atkinson'` | Two error-diffusion methods, an ordered pattern, or a smooth blend of two colours. |
+| `palette` | `string[]` | – | Colours from shadow to highlight. |
+| `pixelSize` | `number` | `2` | Size of a pixel in CSS pixels. |
+| `contrast` | `number` | `1.15` | Contrast before the reduction. |
+| `brightness` | `number` | `0` | Brightness, from `-0.5` to `0.5`. |
+| `accent` | `boolean` | `false` | Draws in the accent colour. |
+| `revealOnHover` | `boolean` | `true` | Shows the original on hover and focus. |
+| `class` | `string` | – | Class on the outer element. |
+
+## HalftoneImage
+
+A halftone screen in the text colour. Dark areas get larger dots.
+
+<Example name="HalftoneImage" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `src` | `string` | required | Image URL. |
+| `alt` | `string` | required | Alternative text. |
+| `caption` | `string` | – | Caption below the image. |
+| `cellSize` | `number` | `10` | Distance between dots in CSS pixels, at least 3. |
+| `angle` | `number` | `22.5` | Angle of the screen in degrees. |
+| `class` | `string` | – | Class on the outer element. |
+
+## AsciiImage
+
+Replaces the image with characters. The image keeps its alternative text; the characters are hidden from screen readers. For light text on a dark ground, turn the characters around as in this example.
+
+<Example name="AsciiImage" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `src` | `string` | required | Image URL. |
+| `alt` | `string` | required | Alternative text. |
+| `caption` | `string` | – | Caption below the image. |
+| `cellSize` | `number` | `10` | Line height in CSS pixels, at least 3. |
+| `characters` | `string` | `'@%#*+=-:. '` | Characters from dark to light. |
+| `class` | `string` | – | Class on the outer element. |

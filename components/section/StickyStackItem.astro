@@ -42,9 +42,9 @@ const displayCode = code ?? String(index + 1).padStart(2, '0');
     position: sticky;
     top: calc(var(--stack-top, 5.5rem) + var(--item-index, 0) * var(--stack-step, 1.35rem));
     padding: clamp(1.5rem, 3vw, 2.5rem);
-    border-radius: 12px;
-    background: var(--stack-card-bg);
-    border: 1px solid color-mix(in oklab, currentColor 14%, transparent);
+    border-radius: var(--casoon-radius, 12px);
+    background: var(--casoon-surface, var(--stack-card-bg));
+    border: var(--casoon-border, 1px solid color-mix(in oklab, currentColor 14%, transparent));
     box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.06);
     transform-origin: 50% 0%;
   }
@@ -62,6 +62,9 @@ const displayCode = code ?? String(index + 1).padStart(2, '0');
     }
   }
 
+  /* A focused link must not stay under the cards stacked on top of it (WCAG 2.4.11). */
+  .casoon-stack-item:has(:focus-visible) { z-index: 1; }
+
   .stack-item-header {
     display: flex;
     align-items: center;
@@ -70,7 +73,7 @@ const displayCode = code ?? String(index + 1).padStart(2, '0');
     padding-bottom: 1rem;
     margin-bottom: 1.25rem;
     border-bottom: 1px solid color-mix(in oklab, currentColor 11%, transparent);
-    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-family: var(--casoon-mono, ui-monospace, 'SF Mono', Menlo, monospace);
     font-size: 0.75rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -83,7 +86,7 @@ const displayCode = code ?? String(index + 1).padStart(2, '0');
   }
 
   .stack-item-tag {
-    color: color-mix(in oklab, currentColor 58%, transparent);
+    color: color-mix(in oklab, currentColor 72%, transparent);
   }
 
   .stack-item-title {

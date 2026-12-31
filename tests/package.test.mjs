@@ -35,7 +35,7 @@ test('package.json has zero runtime dependencies, valid subpath exports, and shi
   assert.ok(fs.existsSync(path.join(rootDir, 'CHANGELOG.md')), 'CHANGELOG.md must exist at package root');
 });
 
-test('index.ts barrel exports all 18 modern components and 4 v0.3 compatibility aliases', () => {
+test('index.ts barrel exports all 36 modern components and 4 v0.3 compatibility aliases', () => {
   const expectedExports = [
     'HairlineGrid',
     'TopoContours',
@@ -57,6 +57,22 @@ test('index.ts barrel exports all 18 modern components and 4 v0.3 compatibility 
     'TableOfContents',
     'MagneticAction',
     'CodeFrame',
+    'ScrollStory',
+    'MarginNote',
+    'TextHighlight',
+    'ChapterNavigation',
+    'Sparkline',
+    'DeltaMetric',
+    'RangeGauge',
+    'ComparisonBars',
+    'SpecTable',
+    'Timeline',
+    'ImageSequence',
+    'ImageCompare',
+    'Filmstrip',
+    'HalftoneImage',
+    'AsciiImage',
+    'NoiseSurface',
     // Legacy v0.3 aliases
     'CanvasGrid',
     'BeforeAfterSlider',
@@ -64,6 +80,8 @@ test('index.ts barrel exports all 18 modern components and 4 v0.3 compatibility 
     'FlockingPixelSwarms',
   ];
 
+  assert.deepEqual(Object.keys(pkg.exports).filter(key => pkg.exports[key].endsWith('.astro')).sort(),
+    expectedExports.map(name => './' + name).sort());
   for (const name of expectedExports) {
     assert.match(
       indexSource,
@@ -101,7 +119,7 @@ test('all .astro components avoid invalid directives and hardcoded static elemen
   }
 });
 
-test('built playground static pages render all 18 interactive primitives cleanly', () => {
+test('built playground static pages render the component catalogue cleanly', () => {
   const distIndex = path.join(rootDir, 'playground', 'dist', 'index.html');
   const distDocs = path.join(rootDir, 'playground', 'dist', 'docs', 'index.html');
   const distLlms = path.join(rootDir, 'playground', 'dist', 'llms.txt');
@@ -125,6 +143,22 @@ test('built playground static pages render all 18 interactive primitives cleanly
     '<casoon-detail-loupe',
     '<casoon-image-dither',
     'popover="auto"',
+    '<casoon-scroll-story',
+    '<casoon-margin-note',
+    '<casoon-image-sequence',
+    '<casoon-image-compare',
+    'data-mode="halftone"',
+    'data-mode="ascii"',
+    'data-algorithm="floyd-steinberg"',
+    'data-algorithm="duotone"',
+    'data-diff="+"',
+    'data-highlight="true"',
+    '<polyline',
+    '<feTurbulence',
+    'Δ -160',
+    '<caption',
+    '<time datetime="2026-03"',
+    'rel="next"',
     '<casoon-topo-contours',
     '<casoon-dither-surface',
     '<casoon-flocking-swarms',
@@ -138,4 +172,55 @@ test('built playground static pages render all 18 interactive primitives cleanly
   }
 
   assert.ok(docsHtml.includes('<casoon-toc'), 'Built docs HTML is missing <casoon-toc>');
+});
+
+test('documentation covers the component subpaths and both llms.txt copies match', () => {
+  const spec = fs.readFileSync(path.join(rootDir, 'llms.txt'), 'utf8');
+  const docs = fs.readFileSync(path.join(rootDir, 'playground/dist/docs/index.html'), 'utf8');
+  assert.equal(fs.readFileSync(path.join(rootDir, 'playground/dist/llms.txt'), 'utf8'), spec);
+  const legacy = ['CanvasGrid', 'BeforeAfterSlider', 'HeroSection', 'FlockingPixelSwarms'];
+  for (const [subpath, file] of Object.entries(pkg.exports)) {
+    const name = subpath.slice(2);
+    if (!file.endsWith('.astro') || legacy.includes(name)) continue;
+    assert.ok(spec.includes(`  ${name},`), `Missing ${name} in llms.txt`);
+    const group = name === 'StickyStackItem' ? 'StickyStack' : name;
+    assert.ok(docs.includes(`id="${group.toLowerCase()}"`), `Missing docs for ${name}`);
+  }
+});
+
+test('docs/ and the examples of the project site cover every component and prop', () => {
+  const legacy = ['CanvasGrid', 'BeforeAfterSlider', 'HeroSection', 'FlockingPixelSwarms'];
+  const docsDir = path.join(rootDir, 'docs/components');
+  const sections = new Map();
+  for (const file of fs.readdirSync(docsDir)) {
+    for (const section of fs.readFileSync(path.join(docsDir, file), 'utf8').split(/^## /m).slice(1)) {
+      const [heading] = section.split('\n', 1);
+      sections.set(heading.trim(), section);
+    }
+  }
+
+  for (const [subpath, file] of Object.entries(pkg.exports)) {
+    const name = subpath.slice(2);
+    if (!file.endsWith('.astro') || legacy.includes(name)) continue;
+    const group = name === 'StickyStackItem' ? 'StickyStack' : name;
+    const section = sections.get(group);
+    assert.ok(section, `docs/components/ has no section "${group}"`);
+    assert.ok(section.includes(`<Example name="${group}" />`), `Docs of ${group} run no example`);
+    assert.ok(fs.existsSync(path.join(rootDir, `site/src/examples/${group}.astro`)), `Missing example ${group}`);
+
+    const source = fs.readFileSync(path.join(rootDir, file), 'utf8');
+    const props = source.match(/interface Props[^{]*\{(.*?)\n\}/s)?.[1] ?? '';
+    for (const [, comment = '', prop] of props.matchAll(/(?:^ {2}\/\*\*(.*)\*\/\n)?^ {2}(\w+)\??:/gm)) {
+      if (comment.includes('Legacy')) continue;
+      assert.ok(section.includes(`\`${prop}\``), `Docs of ${name} do not mention the prop "${prop}"`);
+    }
+  }
+});
+
+test('component markup compiles with Astro 5 and 6: static slot names, no type assertions', () => {
+  for (const file of listAstroFiles(path.join(rootDir, 'components'))) {
+    const markup = fs.readFileSync(file, 'utf8').split(/^---$/m).slice(2).join('---').split(/<style|<script/)[0];
+    assert.doesNotMatch(markup, /<slot[^>]*\bname=\{/, `${file}: computed slot name`);
+    assert.doesNotMatch(markup, /[\w)}\]] as [A-Z]\w*</, `${file}: type assertion in markup`);
+  }
 });

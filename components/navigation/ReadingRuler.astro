@@ -6,13 +6,17 @@ export interface Props {
   variant?: 'hairline' | 'ticks';
   /** Optional short monospace label on the ruler */
   label?: string;
+  targetSelector?: string;
+  chapterSelector?: string;
+  wordsPerMinute?: number;
+  timeLabel?: string;
   class?: string;
 }
 
 const {
   position = 'top',
   variant = 'ticks',
-  label,
+  label, targetSelector, chapterSelector, wordsPerMinute, timeLabel = 'min',
   class: className = '',
 } = Astro.props;
 ---
@@ -20,12 +24,17 @@ const {
 <casoon-reading-ruler
   class:list={['casoon-ruler', `is-${position}`, `is-${variant}`, className]}
   aria-hidden="true"
+  data-target={targetSelector}
+  data-chapters={chapterSelector}
+  data-wpm={wordsPerMinute}
+  data-time-label={timeLabel}
 >
   <div class="ruler-track">
     <div class="ruler-bar"></div>
     {variant === 'ticks' && <div class="ruler-ticks" />}
   </div>
-  {label && <span class="ruler-label">{label}</span>}
+  {chapterSelector && <div class="markers" />}
+  {(label || wordsPerMinute) && <span class="ruler-label">{label} <span class="remaining" /></span>}
 </casoon-reading-ruler>
 
 <style>
@@ -108,15 +117,22 @@ const {
     top: 0;
   }
 
+  @media (forced-colors: active) {
+    .ruler-bar { background: Highlight; }
+  }
+
+  .markers { position: absolute; inset: 0; }
+  .markers :global(i) { position: absolute; width: 2px; height: 100%; background: currentColor; }
+  .is-bottom .ruler-label { top: auto; bottom: .75rem; }
   .ruler-label {
     position: absolute;
     right: 1rem;
     top: 0.75rem;
-    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-family: var(--casoon-mono, ui-monospace, 'SF Mono', Menlo, monospace);
     font-size: 0.65rem;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: color-mix(in oklab, currentColor 55%, transparent);
+    color: color-mix(in oklab, currentColor 72%, transparent);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -130,8 +146,10 @@ const {
         }
       }
 
-      .ruler-bar {
-        animation: casoon-ruler-grow auto linear;
+      .casoon-ruler:not([data-target]) .ruler-bar {
+        animation-name: casoon-ruler-grow;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
         animation-timeline: scroll(root block);
       }
     }
@@ -139,39 +157,59 @@ const {
 </style>
 
 <script>
+  import { progress, watchScroll } from '../../client/scroll';
+
   class CasoonReadingRuler extends HTMLElement {
-    #cleanup: (() => void) | null = null;
+    cleanup?: () => void;
 
     connectedCallback() {
-      if (this.#cleanup) return;
-      if (CSS.supports('animation-timeline', 'scroll()')) return;
+      const root = this.dataset.target ? document.querySelector(this.dataset.target) : document.documentElement;
+      if (!root) return;
+      const motion = matchMedia('(prefers-reduced-motion: reduce)');
+      const native = !this.dataset.target && CSS.supports('animation-timeline', 'scroll()');
+      const wpm = Number(this.dataset.wpm);
+      if (native && !wpm && !this.dataset.chapters) {
+        const update = () => {
+          stop?.();
+          stop = motion.matches ? watchScroll(root, () => {
+            this.style.setProperty('--ruler-p', progress(-scrollY, root.scrollHeight).toFixed(4));
+          }) : undefined;
+        };
+        let stop: (() => void) | undefined;
+        motion.addEventListener('change', update);
+        update();
+        this.cleanup = () => { stop?.(); motion.removeEventListener('change', update); };
+        return;
+      }
 
-      const update = () => {
-        const scrollable = Math.max(
-          1,
-          document.documentElement.scrollHeight - window.innerHeight
-        );
-        const progress = Math.min(1, Math.max(0, window.scrollY / scrollable));
-        this.style.setProperty('--ruler-p', progress.toFixed(4));
-      };
-
-      window.addEventListener('scroll', update, { passive: true });
-      window.addEventListener('resize', update, { passive: true });
-      update();
-
-      this.#cleanup = () => {
-        window.removeEventListener('scroll', update);
-        window.removeEventListener('resize', update);
-      };
+      const remaining = this.querySelector('.remaining');
+      const minutes = wpm ? ((root as HTMLElement).innerText.match(/\S+/g)?.length ?? 0) / wpm : 0;
+      const markers = this.querySelector('.markers');
+      markers?.replaceChildren();
+      const chapters = this.dataset.chapters ? Array.from(root.querySelectorAll(this.dataset.chapters)) : [];
+      const ticks = chapters.map(() => markers!.appendChild(document.createElement('i')));
+      let lastHeight = 0, lastViewport = 0;
+      this.cleanup = watchScroll(root, () => {
+        const rect = root.getBoundingClientRect();
+        const height = root === document.documentElement ? root.scrollHeight : rect.height;
+        const top = root === document.documentElement ? -window.scrollY : rect.top;
+        const p = progress(top, height);
+        this.style.setProperty('--ruler-p', p.toFixed(4));
+        if (height !== lastHeight || innerHeight !== lastViewport) {
+          lastViewport = innerHeight;
+          chapters.forEach((chapter, i) => {
+            ticks[i].style.left = 100 * progress(top - chapter.getBoundingClientRect().top, height) + '%';
+          });
+          lastHeight = height;
+        }
+        if (wpm && remaining) {
+          const label = `${Math.ceil(minutes * (1 - p))} ${this.dataset.timeLabel}`;
+          if (remaining.textContent !== label) remaining.textContent = label;
+        }
+      });
     }
-
-    disconnectedCallback() {
-      this.#cleanup?.();
-      this.#cleanup = null;
-    }
+    disconnectedCallback() { this.cleanup?.(); }
   }
 
-  if (!customElements.get('casoon-reading-ruler')) {
-    customElements.define('casoon-reading-ruler', CasoonReadingRuler);
-  }
+  if (!customElements.get('casoon-reading-ruler')) customElements.define('casoon-reading-ruler', CasoonReadingRuler);
 </script>

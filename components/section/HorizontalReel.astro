@@ -1,5 +1,16 @@
 ---
+export interface ReelLabels {
+  previous?: string;
+  next?: string;
+  carousel?: string;
+  slide?: string;
+  of?: string;
+}
 export interface Props {
+  labels?: ReelLabels;
+  thumbnails?: { src: string; label: string }[];
+  progress?: boolean;
+  syncGroup?: string;
   /** Accessible name for the carousel region */
   label?: string;
   /** CSS width of each item in the horizontal track (default: "min(82vw, 420px)") */
@@ -10,7 +21,7 @@ export interface Props {
 }
 
 const {
-  label = 'Galerie',
+  label = 'Galerie', labels = {}, thumbnails, progress, syncGroup,
   itemWidth = 'min(82vw, 420px)',
   gap = '1.25rem',
   class: className = '',
@@ -18,19 +29,23 @@ const {
 ---
 
 <casoon-horizontal-reel
+  data-sync={syncGroup}
+  data-slide={labels.slide ?? 'Bild'}
+  data-of={labels.of ?? 'von'}
+  data-indexed={syncGroup || thumbnails ? 'true' : undefined}
   class:list={['casoon-reel', className]}
   style={`--reel-item-width:${itemWidth};--reel-gap:${gap};`}
 >
-  <section class="reel-region" aria-roledescription="carousel" aria-label={label}>
+  <section class="reel-region" aria-roledescription={labels.carousel ?? 'Karussell'} aria-label={label}>
     <div class="reel-toolbar">
       <span class="reel-counter" aria-hidden="true">01 / 01</span>
       <div class="reel-controls">
-        <button type="button" class="reel-btn" data-dir="prev" aria-label="Vorheriges Element">
+        <button type="button" class="reel-btn" data-dir="prev" aria-label={labels.previous ?? 'Vorheriges Element'}>
           <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
             <path d="M10 3.5 5.5 8 10 12.5" />
           </svg>
         </button>
-        <button type="button" class="reel-btn" data-dir="next" aria-label="Nächstes Element">
+        <button type="button" class="reel-btn" data-dir="next" aria-label={labels.next ?? 'Nächstes Element'}>
           <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
             <path d="M6 3.5 10.5 8 6 12.5" />
           </svg>
@@ -42,7 +57,13 @@ const {
       <slot />
     </div>
 
-    <p class="reel-sr-status" role="status" aria-live="polite"></p>
+    {progress && <progress aria-label={label} value="1" max="1" />}
+    {thumbnails && <div class="thumbnails">
+      {thumbnails.map(({ src, label }, i) => (
+        <button type="button" aria-label={label || String(i + 1)}><img src={src} alt="" loading="lazy" /></button>
+      ))}
+    </div>}
+    <p class="reel-sr-status"  role="status" aria-live="polite"></p>
   </section>
 </casoon-horizontal-reel>
 
@@ -73,11 +94,11 @@ const {
   }
 
   .reel-counter {
-    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-family: var(--casoon-mono, ui-monospace, 'SF Mono', Menlo, monospace);
     font-size: 0.76rem;
     letter-spacing: 0.08em;
     font-variant-numeric: tabular-nums;
-    color: color-mix(in oklab, currentColor 65%, transparent);
+    color: color-mix(in oklab, currentColor 72%, transparent);
   }
 
   .reel-controls {
@@ -90,11 +111,11 @@ const {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-inline-size: 32px;
-    min-block-size: 32px;
+    min-inline-size: 44px;
+    min-block-size: 44px;
     padding: 0;
     border-radius: 6px;
-    border: 1px solid color-mix(in oklab, currentColor 18%, transparent);
+    border: var(--casoon-border, 1px solid color-mix(in oklab, currentColor 18%, transparent));
     background: transparent;
     color: inherit;
     cursor: pointer;
@@ -161,9 +182,10 @@ const {
         linear-gradient(#000, #000) no-clip subtract,
         linear-gradient(to right, #000, transparent) 0 0 / var(--reel-fade-start) 100% no-repeat no-clip,
         linear-gradient(to right, transparent, #000) 100% 0 / var(--reel-fade-end) 100% no-repeat no-clip;
-      animation:
-        casoon-reel-fade-in linear both,
-        casoon-reel-fade-out linear both;
+      /* Longhands: minifiers turn a missing duration in the shorthand into 0s, which ends the fade at once. */
+      animation-name: casoon-reel-fade-in, casoon-reel-fade-out;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: scroll(self inline);
       animation-range:
         0 var(--fade-size),
@@ -176,6 +198,14 @@ const {
     scroll-snap-align: start;
   }
 
+  progress { display: block; width: 100%; height: .4rem; accent-color: var(--casoon-accent, #c2410c); }
+  .thumbnails { padding: .5rem 0; display: flex; gap: .5rem; overflow-x: auto; }
+  .thumbnails button { flex: none; padding: 2px; border: 2px solid transparent; background: transparent; cursor: pointer; }
+  .thumbnails [aria-current] { border-color: var(--casoon-accent, #c2410c); }
+  .thumbnails img { display: block; width: 4.5rem; height: 3rem; object-fit: cover; }
+  [data-indexed] .reel-track { scroll-padding-inline: 0; column-gap: 0; }
+  [data-indexed] .reel-track > :global(* + *) { margin-inline-start: var(--reel-gap); }
+  [data-indexed] .reel-track::after { content: ''; flex: 0 0 max(0px, 100% - var(--reel-item-width)); }
   .reel-sr-status {
     position: absolute;
     width: 1px;
@@ -208,14 +238,21 @@ const {
       // Annotate slide semantics once on mount
       const slides = getSlides();
       slides.forEach((slide, idx) => {
+        // A link or button keeps its own role and name.
+        if (slide.matches('a, button')) return;
         if (!slide.hasAttribute('role')) slide.setAttribute('role', 'group');
-        slide.setAttribute('aria-roledescription', 'slide');
+        slide.setAttribute('aria-roledescription', this.dataset.slide!);
         if (!slide.hasAttribute('aria-label')) {
-          slide.setAttribute('aria-label', `${idx + 1} von ${slides.length}`);
+          slide.setAttribute('aria-label', `${idx + 1} ${this.dataset.of} ${slides.length}`);
         }
       });
 
+      const thumbs = Array.from(this.querySelectorAll<HTMLButtonElement>('.thumbnails button'));
+      const progress = this.querySelector<HTMLProgressElement>(':scope > .reel-region > progress');
+      const controller = new AbortController();
+      const { signal } = controller;
       let settledIndex = 0;
+      let following = false;
 
       const computeActiveIndex = () => {
         const items = getSlides();
@@ -238,6 +275,14 @@ const {
         const total = Math.max(1, items.length);
         const idx = computeActiveIndex();
 
+        if (progress) {
+          progress.max = total;
+          progress.value = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2 ? total : idx + 1;
+        }
+        thumbs.forEach((thumb, i) => {
+          if (idx === i) thumb.setAttribute('aria-current', 'true');
+          else thumb.removeAttribute('aria-current');
+        });
         if (counter) {
           counter.textContent = `${String(idx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
         }
@@ -255,12 +300,18 @@ const {
         prevBtn.disabled = atStart;
         nextBtn.disabled = atEnd;
 
-        if (announce && status && idx !== settledIndex) {
+        if (announce && idx !== settledIndex) {
           settledIndex = idx;
-          status.textContent = `Element ${idx + 1} von ${total}`;
-        } else if (!announce) {
-          settledIndex = idx;
+          if (status) status.textContent = `${this.dataset.slide} ${idx + 1} ${this.dataset.of} ${total}`;
+          if (!following && this.dataset.sync) {
+            document.dispatchEvent(new CustomEvent('casoon:reel', {
+              detail: { group: this.dataset.sync, idx, source: this },
+            }));
+          }
+          const thumb = thumbs[idx];
+          if (thumb) thumb.parentElement!.scrollLeft = thumb.offsetLeft - thumbs[0].offsetLeft - track.clientWidth / 2;
         }
+        if (announce) following = false;
       };
 
       const scrollToIndex = (targetIdx: number) => {
@@ -275,6 +326,24 @@ const {
 
       const onPrev = () => scrollToIndex(computeActiveIndex() - 1);
       const onNext = () => scrollToIndex(computeActiveIndex() + 1);
+
+      thumbs.forEach((thumb, i) => thumb.addEventListener('click', () => scrollToIndex(i), { signal }));
+      track.addEventListener('keydown', event => {
+        if (event.target !== track) return;
+        if (event.key === 'ArrowRight') onNext();
+        else if (event.key === 'ArrowLeft') onPrev();
+        else if (event.key === 'Home') scrollToIndex(0);
+        else if (event.key === 'End') scrollToIndex(slides.length - 1);
+        else return;
+        event.preventDefault();
+      }, { signal });
+      if (this.dataset.sync) document.addEventListener('casoon:reel', event => {
+        const { group, idx, source } = (event as CustomEvent).detail;
+        if (source !== this && group === this.dataset.sync && idx !== computeActiveIndex() && slides[idx]) {
+          following = true;
+          scrollToIndex(idx);
+        }
+      }, { signal });
 
       let rafPending = false;
       let debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -303,9 +372,13 @@ const {
         track.addEventListener('scrollend', onScrollEnd);
       }
 
+      const resize = new ResizeObserver(() => updateUi(false));
+      resize.observe(track);
       updateUi(false);
 
       this.#cleanup = () => {
+        resize.disconnect();
+        controller.abort();
         prevBtn.removeEventListener('click', onPrev);
         nextBtn.removeEventListener('click', onNext);
         track.removeEventListener('scroll', onScroll);

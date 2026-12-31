@@ -19,6 +19,9 @@ import {
   TabularMetric,
   MagneticAction,
   CodeFrame,
+  ScrollStory, TextHighlight, MarginNote, ChapterNavigation,
+  DeltaMetric, Sparkline, ComparisonBars, RangeGauge, SpecTable, Timeline,
+  ImageSequence, Filmstrip, ImageCompare, HalftoneImage, AsciiImage, NoiseSurface,
 } from '@casoon/astro-components';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -162,7 +165,7 @@ const architectureDiagramSvg = `data:image/svg+xml;utf8,${encodeURIComponent(`
 
 const hotspotPins = [
   {
-    x: 20,
+    x: 20, target: { x: 26, y: 51 },
     y: 38,
     label: 'Astro Build-Time SSR',
     detail: 'Intl.Segmenter, Tabular-Formatierung und Zeilennummern werden zur Build-Zeit berechnet — 0 Byte Client-Overhead.',
@@ -180,6 +183,27 @@ const hotspotPins = [
     detail: 'Native CSS Scroll-Timelines, View Transitions, Popover API und Anchor Positioning statt schwerer JS-Libraries.',
   },
 ];
+
+const plates = [
+  { src: blueprintBeforeSvg, alt: 'Gebäude im Drahtmodell', caption: '01 / Entwurf' },
+  { src: blueprintAfterSvg, alt: 'Fassade mit Materialflächen', caption: '02 / Material' },
+  { src: tonalStudySvg, alt: 'Licht und Schatten', caption: '03 / Licht' },
+];
+const chapters = [
+  { title: 'Entwurf', href: '#entwurf' },
+  { title: 'Messwerte', href: '#messwerte' },
+  { title: 'Druck', href: '#druck' },
+];
+const frames = Array.from({ length: 36 }, (_, i) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470">
+    <rect width="960" height="470" fill="#19191d"/>
+    <g transform="translate(480 235)" fill="none" stroke="#f8f6ee">
+      ${Array.from({ length: 20 }, (_, line) =>
+        `<ellipse rx="${60 + line * 7}" ry="190" transform="rotate(${(line - 10) * i * .38})" stroke="${line % 5 ? '#f8f6ee' : '#fb923c'}"/>`).join('')}
+    </g>
+    <text x="35" y="430" fill="#fb923c" font-family="monospace" font-size="16">${String(i + 1).padStart(2, '0')} / 36</text>
+  </svg>`)}`
+);
 
 const tickerSpecs = [
   'Scroll-Driven Animations',
@@ -324,18 +348,20 @@ import {
 
     .two-col {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
       gap: 1.75rem;
       align-items: start;
     }
 
+    .section[id] { scroll-margin-block-start: 6rem; }
+    .data-note { grid-column: 1/-1; margin-block: 1.5rem; }
     .hotspot-wrap {
       margin-top: 1.75rem;
     }
 
     .surface-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
       gap: 1.5rem;
     }
 
@@ -407,7 +433,7 @@ import {
   <section class="intro">
     <HairlineGrid variant="crosshairs" cellSize={40} />
     <div class="container intro-inner">
-      <p class="eyebrow">Specimen v1.2 — Editorial & Tactile Primitives</p>
+      <p class="eyebrow">Specimen — Editorial & Tactile Primitives</p>
       <StaggerText
         as="h1"
         by="words"
@@ -415,7 +441,7 @@ import {
         text="Präzise Web-Komponenten für Astro. Null Laufzeit-Ballast."
       />
       <p class="lead">
-        18 kuratierte Primitives auf Basis moderner Web-Standards: CSS Scroll-Driven Animations,
+        35 kuratierte Primitives auf Basis moderner Web-Standards: CSS Scroll-Driven Animations,
         Popover + Anchor Positioning, Custom Elements, View Transitions, Atkinson-Dithering und
         Retina-Canvas.
       </p>
@@ -449,7 +475,7 @@ import {
           animate={false}
         />
         <TabularMetric
-          value={18}
+          value={35}
           label="Kuratierte Primitives"
           meta="Surfaces, Optics, Layout, Navigation & Typografie"
         />
@@ -485,14 +511,14 @@ import {
 
       <div class="two-col">
         <BeforeAfter
-          before={blueprintBeforeSvg}
+          before={blueprintBeforeSvg} demo syncGroup="design"
           after={blueprintAfterSvg}
           altBefore="CAD Wireframe"
           altAfter="Material Render"
           aspectRatio="16 / 10"
         />
 
-        <ImageZoom
+        <ImageZoom group="plates"
           src={specimenPlateSvg}
           alt="Optische Proportionsstudie"
           caption="FIG. 02A — ImageZoom: Natives <dialog closedby='any'> + View Transitions API"
@@ -518,9 +544,11 @@ import {
         <HotspotStage
           src={architectureDiagramSvg}
           alt="Systemarchitektur-Diagramm"
-          pins={hotspotPins}
+          pins={hotspotPins} legend
           caption="FIG. 02D — HotspotStage: Native HTML Popover API (popover='auto') + CSS Anchor Positioning"
-        />
+        >
+          <p slot="pin-0">{hotspotPins[0].detail} <a href={`${base}/docs/#staggertext`}>Textaufteilung</a></p>
+        </HotspotStage>
       </div>
     </section>
 
@@ -540,7 +568,7 @@ import {
         </div>
 
         <div class="surface-card">
-          <TopoContours levels={9} resolution={14} accentEvery={4} />
+          <TopoContours levels={9} resolution={14} accentEvery={4} showControls />
           <div class="surface-meta">
             <strong>TopoContours</strong>
             <span>Marching-Squares Höhenlinien in Echtzeit</span>
@@ -548,7 +576,7 @@ import {
         </div>
 
         <div class="surface-card">
-          <DitherSurface pixelSize={3} speed={0.35} />
+          <DitherSurface pixelSize={3} speed={0.35} showControls />
           <div class="surface-meta">
             <strong>DitherSurface</strong>
             <span>8×8 Bayer Ordered Dithering (1-Bit Print-Ästhetik)</span>
@@ -571,7 +599,7 @@ import {
         <span class="section-code">04 / HorizontalReel mit CSS Scroll-Fade-Maske</span>
       </div>
 
-      <HorizontalReel label="Design-Prinzipien" itemWidth="min(80vw, 360px)">
+      <HorizontalReel progress label="Design-Prinzipien" itemWidth="min(80vw, 360px)">
         <article class="reel-card">
           <span class="reel-card-num">PRINZIP 01</span>
           <div>
@@ -633,8 +661,82 @@ import {
           </StickyStackItem>
         </StickyStack>
 
-        <CodeFrame code={quickExampleCode} title="src/pages/index.astro" lang="astro" />
+        <CodeFrame files={[
+          { title: 'index.astro', code: quickExampleCode, syntax: true, highlight: [3, 4] },
+          { title: 'style.diff', lang: 'diff', code: '- gap: 1rem;\n+ gap: 2rem;', diff: true },
+        ]} />
       </div>
+    </section>
+
+    <section class="section" id="entwurf">
+      <div class="section-head">
+        <StaggerText by="lines" variant="blur" text={'Vom Grundriss\nzur Fassade'} />
+        <span class="section-code">06 / ScrollStory</span>
+      </div>
+      <ScrollStory steps={[
+        { title: 'Die Kontur', text: 'Das Drahtmodell macht die Aufteilung der Fassade sichtbar.' },
+        { title: 'Die Oberfläche', text: 'Der Schalter wechselt zwischen Drahtmodell und Materialstudie.' },
+        { title: 'Das Licht' },
+      ]}>
+        <ImageZoom slot="media-0" src={blueprintBeforeSvg} alt={plates[0].alt} group="plates" />
+        <BeforeAfter slot="media-1" mode="toggle" before={blueprintBeforeSvg} after={blueprintAfterSvg}
+          labelBefore="Entwurf zeigen" labelAfter="Material zeigen" />
+        <ImageZoom slot="media-2" src={tonalStudySvg} alt={plates[2].alt} group="plates" />
+        <p slot="step-2">Erst im Streiflicht wird die <TextHighlight>Tiefe der einzelnen Ebenen</TextHighlight> sichtbar.</p>
+      </ScrollStory>
+    </section>
+
+    <section class="section" id="messwerte">
+      <div class="section-head"><h2>Messwerte im Vergleich</h2><span class="section-code">07 / Beispieldaten</span></div>
+      <div class="two-col">
+        <DeltaMetric label="Ladezeit" value={780} previous={940} suffix=" ms" series={[940, 970, 850, 820, 780]} />
+        <RangeGauge label="Auslastung" value={68} unit=" %" target={[50, 75]} />
+        <ComparisonBars unit=" KB" items={[{ label: 'Original', value: 520 }, { label: 'WebP', value: 218 }, { label: 'AVIF', value: 144 }]} />
+        <SpecTable caption="Exportprofile" columns={['Web', 'Druck']} rows={[
+          { label: 'Breite', values: [1440, 4800], unit: 'px' },
+          { label: 'Profil', values: ['sRGB', 'CMYK'] },
+        ]} />
+        <Timeline events={[
+          { date: '2026-03', title: 'Entwurf', text: 'Proportionen und Flächen festlegen' },
+          { date: '2026-04', title: 'Druckprobe', text: 'Raster und Tonwerte abstimmen' },
+        ]} />
+        <div class="data-note">
+          <MarginNote label="Messreihe">Jeder Punkt steht für einen Export mit einer anderen Qualitätsstufe.</MarginNote>
+          <p>Die Dateigröße sinkt über sechs Exporte von 520 auf 144 KB.</p>
+          <Sparkline values={[520, 412, 310, 260, 218, 144]} label="Dateigröße sinkt von 520 auf 144 KB" />
+        </div>
+      </div>
+      <ChapterNavigation chapters={chapters} current={1} />
+    </section>
+
+    <section class="section" id="druck">
+      <div class="section-head"><h2>Druckstudien</h2><span class="section-code">08 / Raster und Tonwerte</span></div>
+      <div class="two-col">
+        <HalftoneImage src={tonalStudySvg} alt={plates[2].alt} cellSize={7} caption="01 / Raster 22,5°" />
+        <AsciiImage src={tonalStudySvg} alt={plates[2].alt} cellSize={8} caption="02 / ASCII" />
+        <ImageDither src={tonalStudySvg} alt={plates[2].alt} algorithm="floyd-steinberg" palette={['#111122', '#f15821', '#f9f4e3']} />
+        <ImageDither src={tonalStudySvg} alt={plates[2].alt} algorithm="duotone" palette={['#172646', '#f6dfa2']} />
+        <NoiseSurface height="auto" variant="paper" opacity={0.45}>
+          <div style="padding: 2rem">
+            <StaggerText as="h3" variant="slide" text="Papierstruktur" />
+            <p>Zwei Bildversionen im Direktvergleich</p>
+            <BeforeAfter syncGroup="design" before={blueprintBeforeSvg} after={blueprintAfterSvg} />
+          </div>
+        </NoiseSurface>
+        <ImageCompare left={plates[0]} right={plates[1]} />
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>Bildfolgen</h2><span class="section-code">09 / Synchronisierte Ansichten</span></div>
+      <div class="two-col">
+        <Filmstrip images={plates} syncGroup="plates" />
+        <HorizontalReel itemWidth="100%" syncGroup="plates" label="Bilddetails" progress>
+          {plates.map(plate => <DetailLoupe src={plate.src} alt={plate.alt} />)}
+        </HorizontalReel>
+      </div>
+      <h3>36 Einzelbilder beim Scrollen</h3>
+      <ImageSequence frames={frames} alt="Zwanzig Ellipsen fächern sich zu einer Rosette auf" />
     </section>
   </main>
 </BaseLayout>

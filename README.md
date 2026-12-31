@@ -1,107 +1,87 @@
 # @casoon/astro-components
 
-Präzise, leichtgewichtige **Editorial-, Media- und Surface-Komponenten für Astro** — komplett **ohne Runtime-Dependencies**.
+Astro components for images, data and long-form pages: comparison sliders, magnifiers, dithering,
+scroll stories, small charts and canvas backgrounds. Plain `.astro` files without runtime
+dependencies.
 
-- **Live Specimen & Interaktive API-Doku:** https://casoon.github.io/astro-components/
-- **AI / LLM-Spezifikation (`llms.txt`):** https://casoon.github.io/astro-components/llms.txt
+**Documentation:** [casoon.github.io/astro-components](https://casoon.github.io/astro-components/) ·
+**Live examples:** [all components](https://casoon.github.io/astro-components/demo/) ·
+**Changelog:** [CHANGELOG.md](CHANGELOG.md)
 
-Statt generischer Glow-Effekte oder schwerer JS-Animationsbibliotheken setzt `@casoon/astro-components` konsequent auf moderne Browser-Standards:
-- **CSS Scroll-Driven Animations** (`animation-timeline: scroll()` / `view()`) & **CSS Scrollspy** (`scroll-target-group: auto`)
-- **Popover API & CSS Anchor Positioning** (`popover="auto"` + `position-area`)
-- **Native Custom Elements** (mehrfach pro Seite nutzbar, keine ID-Kollisionen, kompatibel mit Astros `<ClientRouter />`)
-- **Build-Time-Typografie & Code-Gutter** über `Intl.Segmenter` im Astro-Frontmatter (0 Byte Layout-Shift)
-- **Optische Media-Tools & 1-Bit Bill-Atkinson-Dithering** (`ImageDither`, `DetailLoupe`, `HotspotStage`, `BeforeAfter`, `ImageZoom`)
-- **Retina-kalibrierte Canvas-Surfaces** (`devicePixelRatio`, `ResizeObserver`, automatisches Pausieren außerhalb des Viewports via `IntersectionObserver` und volle `prefers-reduced-motion`-Unterstützung)
-- **Adaptives Light/Dark-Theming** via `light-dark()`, `currentColor` und `--casoon-accent`
+[![Four components: BeforeAfter, DetailLoupe, HalftoneImage and AsciiImage](site/preview.webp)](https://casoon.github.io/astro-components/demo/)
 
 ## Installation
 
-```bash
+```sh
 npm install @casoon/astro-components
-# oder
-pnpm add @casoon/astro-components
 ```
 
-Unterstützt **Astro 5, 6 und 7**.
+Works with Astro 5, 6 and 7. There is no integration to register.
 
-## Alle 18 Komponenten
-
-| Kategorie | Komponente | Beschreibung |
-| :--- | :--- | :--- |
-| **Surfaces** | `HairlineGrid` | Interaktives 0.5px-Retina-Linien-, Fadenkreuz- oder Punktraster |
-| **Surfaces** | `TopoContours` | Kartografische Echtzeit-Höhenlinien (Marching Squares) |
-| **Surfaces** | `DitherSurface` | Prozedurales 8×8 Bayer Ordered Dithering im 1-Bit-/Print-Stil |
-| **Surfaces** | `FlockingSwarms` | Transparenter Schwarm-/Murmuration-Hintergrund inkl. optionaler WCAG-Pause |
-| **Media** | `BeforeAfter` | Verzögerungsfreier Vorher/Nachher-Vergleich mit `<Picture>`-Slots & Tastatur-Support |
-| **Media** | `ImageZoom` | Bild-Lightbox auf Basis von `<dialog closedby="any">` & View Transitions API |
-| **Media** | `DetailLoupe` | Optische Präzisions-Lupe mit Fadenkreuz-HUD & Pfeiltasten-Steuerung |
-| **Media** | `ImageDither` | Echtes 1-Bit Bill-Atkinson- & Bayer-Dithering für Fotos (adaptiv für Light/Dark) |
-| **Media** | `HotspotStage` | Interaktive Bild-Pins über native Popover API & CSS Anchor Positioning |
-| **Sections** | `ScrollMaskHero` | Scroll-gekoppelte Hero-Blende (`view-timeline`) mit Media- & Content-Slots |
-| **Sections** | `StickyStack` / `StickyStackItem` | Gestapelte Editorial-Kapitelkarten mit Tabular-Index |
-| **Sections** | `HorizontalReel` | Horizontale Scroll-Snap-Galerie mit nativer CSS-Scroll-Fade-Maske & Live-Zähler |
-| **Sections** | `MarqueeTicker` | Compositor-Endlos-Laufband mit Hover-Stopp & WCAG-Pause-Steuerung |
-| **Typography** | `StaggerText` | Build-Time Wort-/Zeichen-Splitting (`Intl.Segmenter`) mit Baseline-Masken-Reveal |
-| **Typography** | `TabularMetric` | Schweizer Kennzahlen-Anzeige (`tabular-nums`) mit sanftem Viewport-Count-Up |
-| **Navigation** | `ReadingRuler` | Kalibrierter Scroll-Fortschritts-Maßstab am Viewport-Rand |
-| **Navigation** | `TableOfContents` | Scrollspy-Gliederung für Astros `MarkdownHeading[]` via CSS `scroll-target-group` |
-| **Interaction** | `MagneticAction` | Gedämpfte physische Cursor-Anziehung für primäre Buttons & Links |
-| **Editorial** | `CodeFrame` | Technischer Code-Block mit Tabular-Zeilennummern & Invoker-Copy-Button |
-
-> **Abwärtskompatibilität zu v0.3:** `CanvasGrid`, `BeforeAfterSlider`, `HeroSection` und `FlockingPixelSwarms` werden weiterhin als kompatible Aliase exportiert.
-
-## Schnellstart
+## Quick start
 
 ```astro
 ---
-import {
-  ReadingRuler,
-  HairlineGrid,
-  StaggerText,
-  BeforeAfter,
-  ImageDither,
-} from '@casoon/astro-components';
+import { BeforeAfter, MarginNote } from '@casoon/astro-components';
 import { Image } from 'astro:assets';
-import draftImg from '../assets/draft.jpg';
-import finalImg from '../assets/final.jpg';
+import draft from '../assets/draft.jpg';
+import final from '../assets/final.jpg';
 ---
 
-<ReadingRuler variant="ticks" />
-
-<section style="position: relative; padding: 6rem 2rem;">
-  <HairlineGrid variant="crosshairs" cellSize={40} />
-  <StaggerText as="h1" text="Gestaltung mit technischer Präzision." />
-</section>
-
-<BeforeAfter altBefore="Entwurf" altAfter="Final" aspectRatio="16 / 10">
-  <Image slot="before" src={draftImg} alt="Entwurf" />
-  <Image slot="after" src={finalImg} alt="Final" />
+<BeforeAfter labelBefore="Draft" labelAfter="Final">
+  <Image slot="before" src={draft} alt="First draft" />
+  <Image slot="after" src={final} alt="Final version" />
 </BeforeAfter>
 
-<ImageDither src="/portrait.jpg" algorithm="atkinson" revealOnHover={true} />
+<MarginNote label="Source">Both pictures were taken from the same spot.</MarginNote>
 ```
 
-Alle Props und Beispiele findest du in [docs/COMPONENTS.md](docs/COMPONENTS.md) sowie interaktiv unter https://casoon.github.io/astro-components/docs/.
+Each component also has its own path, such as `@casoon/astro-components/BeforeAfter`.
+
+## Components
+
+| Group | Components |
+| --- | --- |
+| [Image tools](https://casoon.github.io/astro-components/docs/components/image-tools/) | `BeforeAfter`, `ImageZoom`, `DetailLoupe`, `HotspotStage`, `ImageCompare` |
+| [Image series](https://casoon.github.io/astro-components/docs/components/image-series/) | `Filmstrip`, `ImageSequence` |
+| [Print effects](https://casoon.github.io/astro-components/docs/components/print/) | `ImageDither`, `HalftoneImage`, `AsciiImage` |
+| [Surfaces](https://casoon.github.io/astro-components/docs/components/surfaces/) | `HairlineGrid`, `TopoContours`, `DitherSurface`, `FlockingSwarms`, `NoiseSurface` |
+| [Storytelling](https://casoon.github.io/astro-components/docs/components/storytelling/) | `ScrollStory`, `MarginNote`, `TextHighlight`, `ChapterNavigation` |
+| [Sections](https://casoon.github.io/astro-components/docs/components/sections/) | `ScrollMaskHero`, `StickyStack`, `StickyStackItem`, `HorizontalReel`, `MarqueeTicker` |
+| [Data](https://casoon.github.io/astro-components/docs/components/data/) | `DeltaMetric`, `ComparisonBars`, `RangeGauge`, `Sparkline`, `SpecTable`, `Timeline` |
+| [Typography](https://casoon.github.io/astro-components/docs/components/typography/) | `StaggerText`, `TabularMetric` |
+| [Navigation](https://casoon.github.io/astro-components/docs/components/navigation/) | `TableOfContents`, `ReadingRuler` |
+| [Code and interaction](https://casoon.github.io/astro-components/docs/components/code-and-interaction/) | `CodeFrame`, `MagneticAction` |
+
+The built-in labels of the controls are German. Every label can be replaced through props, see
+[Language and labels](https://casoon.github.io/astro-components/docs/guides/language-and-labels/).
 
 ## Theming
 
-```css
-:root {
-  color-scheme: light dark;
-  --casoon-accent: light-dark(#c2410c, #fb923c);
-}
-```
+Five CSS variables set colour, surface, border, radius and mono font: `--casoon-accent`,
+`--casoon-surface`, `--casoon-border`, `--casoon-radius` and `--casoon-mono`. Light and dark follow
+`color-scheme`. Details: [Theming](https://casoon.github.io/astro-components/docs/getting-started/theming/).
 
-## Lokale Entwicklung, Tests & Playground
+## Development
 
-```bash
+```sh
 npm install
-npm run dev     # Startet Specimen & API-Doku unter localhost:4321
-npm run check   # Führt astro check für Library + Playground aus
-npm test        # Prüft Package-Exports, SSR-Build & Komponenten-Verträge
-npm run build   # Vollständiger Typecheck + statischer Build des Playgrounds
+npm run dev        # playground with all components on localhost:4321
+npm run build      # type check and static build of the playground
+npm test           # exports, docs and built HTML
+npx playwright install chromium webkit
+npm run test:e2e   # keyboard, touch, reduced motion and no JavaScript
 ```
 
-## Lizenz
+The project site lives in `site/` and reads its pages from `docs/`:
+
+```sh
+cd site && pnpm install && pnpm dev
+```
+
+`llms.txt` lists all components and props in one file for coding assistants. It ships with the
+package and is served at [/llms.txt](https://casoon.github.io/astro-components/llms.txt).
+
+## License
 
 [MIT](LICENSE) © CASOON

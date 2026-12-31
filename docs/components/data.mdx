@@ -1,0 +1,86 @@
+---
+title: Data
+description: Figures, small charts and tables, rendered at build time.
+order: 7
+---
+
+All of these are plain HTML and SVG. Only the count-up of `DeltaMetric` uses a script, and it is off by default. The example values on this page are invented.
+
+## DeltaMetric
+
+A figure with its previous value and the difference, `value - previous`. It accepts every prop of [`TabularMetric`](../typography/#tabularmetric) and does not animate unless you set `animate`.
+
+<Example name="DeltaMetric" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `value` | `number` | required | Current value. |
+| `previous` | `number` | required | Value to compare with. |
+| `label` | `string` | required | What is measured. |
+| `class` | `string` | – | Class on the outer element. |
+
+## ComparisonBars
+
+Compares values as bars. Negative values run to the left of the shared zero line.
+
+<Example name="ComparisonBars" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `items` | `{ label, value }[]` | required | The bars. |
+| `unit` | `string` | `''` | Text after each value, including the space. |
+| `locale` | `string` | `'de-DE'` | Number format. |
+| `class` | `string` | – | Class on the outer element. |
+
+## RangeGauge
+
+Marks a value on a scale. The coloured band is the target range.
+
+<Example name="RangeGauge" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `value` | `number` | required | The value. |
+| `label` | `string` | required | What is measured. |
+| `min` | `number` | `0` | Start of the scale. |
+| `max` | `number` | `100` | End of the scale, larger than `min`. |
+| `target` | `[number, number]` | – | Target range, lower value first. |
+| `targetLabel` | `string` | `'Zielbereich'` | Read out before the target range. |
+| `unit` | `string` | `''` | Text after each value. |
+| `class` | `string` | – | Class on the outer element. |
+
+## Sparkline
+
+A line without axes. The label is read out instead of the drawing, so write what the line shows.
+
+<Example name="Sparkline" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `values` | `number[]` | required | The series. |
+| `label` | `string` | required | Text alternative. |
+| `class` | `string` | – | Class on the outer element. |
+
+## SpecTable
+
+A data sheet as a real table. On narrow screens it scrolls sideways and can be reached with the keyboard.
+
+<Example name="SpecTable" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `caption` | `string` | required | Title of the table. |
+| `columns` | `string[]` | required | Column headings. |
+| `rows` | `{ label, values, unit? }[]` | required | One value per column. |
+| `class` | `string` | – | Class on the outer element. |
+
+## Timeline
+
+A list of events in the order you pass them. The dates are machine-readable `<time>` elements.
+
+<Example name="Timeline" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `events` | `{ date, title, text?, dateLabel? }[]` | required | `date` in ISO form such as `2026-03`, `dateLabel` for the visible text. |
+| `class` | `string` | – | Class on the outer element. |

@@ -1,0 +1,6 @@
+---
+import TabularMetric from '../typography/TabularMetric.astro';
+import type { Props as MetricProps } from '../typography/TabularMetric.astro';
+export interface Props extends MetricProps { previous: number }
+---
+<TabularMetric animate={false} {...Astro.props} />

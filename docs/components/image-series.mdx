@@ -1,0 +1,33 @@
+---
+title: Image series
+description: Galleries and frame sequences.
+order: 2
+---
+
+## Filmstrip
+
+A gallery with one image at a time. Thumbnails, counter and progress bar follow. The keys `←`, `→`, `Home` and `End` change the image while the strip has focus.
+
+<Example name="Filmstrip" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `images` | `{ src, alt, thumbnail?, caption? }[]` | required | The images. Without `thumbnail` the image itself is used. |
+| `label` | `string` | `'Filmstreifen'` | Accessible name of the gallery. |
+| `labels` | `ReelLabels` | German | `previous`, `next`, `carousel`, `slide` and `of`. |
+| `syncGroup` | `string` | – | Galleries and reels with the same name show the same position. They need the same number of slides. |
+| `class` | `string` | – | Class on the outer element. |
+
+## ImageSequence
+
+Ties a series of frames to the scroll position. The picture stays in place while the page scrolls past. It loads only the frames next to the current one. With reduced motion, or without JavaScript, the first frame stands still.
+
+<Example name="ImageSequence" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `frames` | `string[]` | required | Image URLs in order, at least one, all of the same size. |
+| `alt` | `string` | required | Alternative text for the whole sequence. |
+| `scrollHeight` | `string` | `'240vh'` | Length of the scroll distance. |
+| `preload` | `number` | `2` | Frames to load ahead in each direction. |
+| `class` | `string` | – | Class on the outer element. |

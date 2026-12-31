@@ -66,6 +66,15 @@ export function resolveColorToRgb(
   }
   if (!resolved) return fallback;
 
+  // light-dark() follows the color-scheme of the element, which the canvas does not know.
+  if (resolved.includes('light-dark')) {
+    const sample = document.createElement('span');
+    sample.style.color = resolved;
+    el.append(sample);
+    resolved = getComputedStyle(sample).color;
+    sample.remove();
+  }
+
   ctx.clearRect(0, 0, 1, 1);
   ctx.fillStyle = '#000000';
   ctx.fillStyle = resolved;
@@ -284,4 +293,16 @@ export function mountManagedCanvas(
       }
     },
   };
+}
+
+/** Connects the pause button inside a moving surface with its canvas. Returns the cleanup. */
+export function bindMotionToggle(host: HTMLElement, controller: ManagedCanvasController): () => void {
+  const button = host.querySelector<HTMLButtonElement>('[data-action="toggle"]');
+  const toggle = () => {
+    if (controller.isPaused()) controller.play();
+    else controller.pause();
+    button!.textContent = (controller.isPaused() ? button!.dataset.play : button!.dataset.pause)!;
+  };
+  button?.addEventListener('click', toggle);
+  return () => button?.removeEventListener('click', toggle);
 }

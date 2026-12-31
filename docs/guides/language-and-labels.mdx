@@ -1,0 +1,51 @@
+---
+title: Language and labels
+description: Button names and number formats are German by default and can be set per component.
+order: 1
+---
+
+Labels that screen readers announce are German unless you pass your own. Numbers use the format `de-DE`. For a page in another language, set both.
+
+Keep the labels in one file:
+
+```ts
+// src/labels.ts
+export const zoomLabels = {
+  previous: 'Previous image',
+  next: 'Next image',
+  close: 'Close',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  reset: 'Reset zoom',
+};
+
+export const reelLabels = {
+  previous: 'Previous slide',
+  next: 'Next slide',
+  carousel: 'carousel',
+  slide: 'slide',
+  of: 'of',
+};
+```
+
+The examples in this documentation import exactly this file.
+
+## Which component needs what
+
+| Component | Props |
+| --- | --- |
+| `BeforeAfter` | `ariaLabel`, `altBefore`, `altAfter` or the labels |
+| `ImageZoom` | `labels`, `triggerLabel`, `dialogLabel` |
+| `ImageCompare` | `labels`, `label` |
+| `DetailLoupe` | `ariaLabel`, `badge` |
+| `Filmstrip`, `HorizontalReel` | `labels`, `label` |
+| `MarqueeTicker` | `label`, `pauseLabel`, `playLabel` |
+| `TopoContours`, `DitherSurface`, `FlockingSwarms` | `pauseLabel`, `playLabel` |
+| `CodeFrame` | `copyLabel`, `copiedLabel`, `errorLabel`, `filesLabel` |
+| `TableOfContents` | `title` |
+| `MarginNote` | `label` |
+| `ChapterNavigation` | `label`, `previousLabel`, `nextLabel` |
+| `RangeGauge` | `targetLabel` |
+| `TabularMetric`, `DeltaMetric` | `locale`, `previousLabel` |
+| `ComparisonBars` | `locale` |
+| `StaggerText` | `locale` |

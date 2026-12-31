@@ -1,4 +1,6 @@
 ---
+import MotionToggle from './MotionToggle.astro';
+
 export interface Props {
   /** Number of distinct murmuration flocks (default: 3) */
   swarms?: number;
@@ -12,6 +14,8 @@ export interface Props {
   height?: string;
   /** Show an accessible keyboard-friendly Pause/Play button (WCAG 2.2.2) */
   showControls?: boolean;
+  pauseLabel?: string;
+  playLabel?: string;
   class?: string;
 }
 
@@ -22,6 +26,7 @@ const {
   trail = 0.76,
   height = '420px',
   showControls = false,
+  pauseLabel = 'Pause', playLabel = 'Play',
   class: className = '',
 } = Astro.props;
 ---
@@ -38,13 +43,7 @@ const {
   <div class="flocking-slot">
     <slot />
   </div>
-  {
-    showControls && (
-      <button type="button" class="flocking-toggle" data-action="toggle">
-        Pause
-      </button>
-    )
-  }
+  {showControls && <MotionToggle pauseLabel={pauseLabel} playLabel={playLabel} />}
 </casoon-flocking-swarms>
 
 <style>
@@ -96,32 +95,11 @@ const {
     width: 100%;
     height: 100%;
   }
-
-  .flocking-toggle {
-    position: absolute;
-    right: 0.75rem;
-    bottom: 0.75rem;
-    z-index: 2;
-    padding: 0.3rem 0.65rem;
-    border-radius: 999px;
-    border: 1px solid color-mix(in oklab, currentColor 18%, transparent);
-    background: color-mix(in oklab, Canvas 82%, transparent);
-    color: inherit;
-    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-    font-size: 0.7rem;
-    letter-spacing: 0.04em;
-    cursor: pointer;
-    backdrop-filter: blur(6px);
-  }
-
-  .flocking-toggle:focus-visible {
-    outline: 2px solid var(--casoon-flock-accent);
-    outline-offset: 2px;
-  }
 </style>
 
 <script>
   import {
+    bindMotionToggle,
     mountManagedCanvas,
     resolveColorToRgb,
     type ManagedCanvasController,
@@ -149,7 +127,7 @@ const {
 
   class CasoonFlockingSwarms extends HTMLElement {
     #controller: ManagedCanvasController | null = null;
-    #toggleCleanup: (() => void) | null = null;
+    #unbindToggle: (() => void) | null = null;
 
     connectedCallback() {
       if (this.#controller) return;
@@ -331,26 +309,11 @@ const {
         },
       });
 
-      const toggleBtn = this.querySelector<HTMLButtonElement>('[data-action="toggle"]');
-      if (toggleBtn) {
-        const onClick = () => {
-          if (!this.#controller) return;
-          if (this.#controller.isPaused()) {
-            this.#controller.play();
-            toggleBtn.textContent = 'Pause';
-          } else {
-            this.#controller.pause();
-            toggleBtn.textContent = 'Play';
-          }
-        };
-        toggleBtn.addEventListener('click', onClick);
-        this.#toggleCleanup = () => toggleBtn.removeEventListener('click', onClick);
-      }
+      this.#unbindToggle = bindMotionToggle(this, this.#controller);
     }
 
     disconnectedCallback() {
-      this.#toggleCleanup?.();
-      this.#toggleCleanup = null;
+      this.#unbindToggle?.();
       this.#controller?.destroy();
       this.#controller = null;
     }

@@ -138,6 +138,7 @@ const docsHref = `${base}/docs/`;
 
       .nav-actions {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 0.45rem;
       }
@@ -195,7 +196,7 @@ const docsHref = `${base}/docs/`;
     </style>
   </head>
   <body>
-    <ReadingRuler variant="ticks" label="@casoon/astro-components v1.1" />
+    <ReadingRuler variant="ticks" targetSelector="main" chapterSelector="h2" wordsPerMinute={220} />
 
     <header class="topbar">
       <a class="brand" href={homeHref}><span>@casoon</span>/astro-components</a>
@@ -229,7 +230,7 @@ const docsHref = `${base}/docs/`;
 
     <div class="container">
       <footer class="site-footer">
-        <span>@casoon/astro-components v1.1 — MIT License</span>
+        <span>@casoon/astro-components — MIT License</span>
         <span>Zero runtime dependencies · Astro 5 / 6 / 7</span>
       </footer>
     </div>

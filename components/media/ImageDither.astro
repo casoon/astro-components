@@ -4,8 +4,10 @@ export interface Props {
   src?: string;
   /** Accessible alt text */
   alt?: string;
-  /** Dithering algorithm: Bill Atkinson error-diffusion ('atkinson') or ordered 8x8 ('bayer') */
-  algorithm?: 'atkinson' | 'bayer';
+  /** Error diffusion, ordered dithering or continuous duotone. */
+  algorithm?: 'atkinson' | 'bayer' | 'floyd-steinberg' | 'duotone';
+  /** Colors ordered from shadow to highlight. */
+  palette?: string[];
   /** Size of each quantized halftone pixel in CSS px (default: 2) */
   pixelSize?: number;
   /** Contrast multiplier applied before quantization (default: 1.15) */
@@ -24,7 +26,7 @@ export interface Props {
 const {
   src,
   alt = '',
-  algorithm = 'atkinson',
+  algorithm = 'atkinson', palette,
   pixelSize = 2,
   contrast = 1.15,
   brightness = 0,
@@ -37,6 +39,7 @@ const {
 
 <casoon-image-dither
   class:list={['casoon-img-dither', { 'can-reveal': revealOnHover }, className]}
+  data-palette={palette && JSON.stringify(palette)}
   data-algorithm={algorithm}
   data-pixel-size={pixelSize}
   data-contrast={contrast}
@@ -44,7 +47,8 @@ const {
   data-accent={accent ? 'true' : 'false'}
 >
   <figure class="dither-figure">
-    <div class="dither-stage" tabindex={revealOnHover ? '0' : undefined}>
+    <div class="dither-stage" tabindex={revealOnHover ? '0' : undefined}
+      role={revealOnHover ? 'group' : undefined} aria-label={revealOnHover && alt ? alt : undefined}>
       <div class="dither-original">
         {
           Astro.slots.has('default') ? (
@@ -56,7 +60,7 @@ const {
       </div>
       <canvas class="dither-canvas" aria-hidden="true"></canvas>
       <span class="dither-tag" aria-hidden="true">
-        1-BIT {algorithm.toUpperCase()}
+        {algorithm !== 'duotone' && !palette?.length && '1-BIT '}{algorithm.toUpperCase()}
       </span>
     </div>
     {caption && <figcaption class="dither-caption">{caption}</figcaption>}
@@ -99,9 +103,9 @@ const {
 
   .dither-stage {
     position: relative;
-    border-radius: 10px;
+    border-radius: var(--casoon-radius, 10px);
     overflow: hidden;
-    border: 1px solid color-mix(in oklab, currentColor 13%, transparent);
+    border: var(--casoon-border, 1px solid color-mix(in oklab, currentColor 13%, transparent));
     background: var(--casoon-dither-paper);
   }
 
@@ -149,7 +153,7 @@ const {
     color: #fafafa;
     border: 1px solid rgba(255, 255, 255, 0.16);
     backdrop-filter: blur(6px);
-    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-family: var(--casoon-mono, ui-monospace, 'SF Mono', Menlo, monospace);
     font-size: 0.66rem;
     letter-spacing: 0.07em;
     pointer-events: none;
@@ -157,9 +161,9 @@ const {
 
   .dither-caption {
     margin-top: 0.6rem;
-    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-family: var(--casoon-mono, ui-monospace, 'SF Mono', Menlo, monospace);
     font-size: 0.75rem;
-    color: color-mix(in oklab, currentColor 66%, transparent);
+    color: color-mix(in oklab, currentColor 72%, transparent);
   }
 </style>
 
@@ -187,11 +191,13 @@ const {
       const canvas = this.querySelector<HTMLCanvasElement>('.dither-canvas');
       const img = this.querySelector<HTMLImageElement>('img');
       if (!stage || !canvas || !img) return;
+      if (stage.tabIndex === 0 && !stage.ariaLabel && img.alt) stage.ariaLabel = img.alt;
 
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      const algorithm = (this.dataset.algorithm || 'atkinson') as 'atkinson' | 'bayer';
+      const algorithm = this.dataset.algorithm;
+      const palette: string[] = JSON.parse(this.dataset.palette ?? '[]');
       const pixelSize = Math.min(8, Math.max(1, Math.round(Number(this.dataset.pixelSize) || 2)));
       const contrast = Number(this.dataset.contrast) || 1.15;
       const brightness = Number(this.dataset.brightness) || 0;
@@ -250,49 +256,37 @@ const {
           luma[i] = adjusted * 255;
         }
 
-        if (algorithm === 'atkinson') {
-          // Bill Atkinson's 1984 error diffusion (propagates 6/8 of quantization error for crisp highlights/shadows)
-          for (let y = 0; y < rows; y++) {
-            const rowOff = y * cols;
-            for (let x = 0; x < cols; x++) {
-              const idx = rowOff + x;
-              const oldVal = luma[idx]!;
-              const newVal = oldVal < 128 ? 0 : 255;
-              luma[idx] = newVal;
-              const err = (oldVal - newVal) * 0.125; // 1/8
-
-              if (x + 1 < cols) luma[idx + 1]! += err;
-              if (x + 2 < cols) luma[idx + 2]! += err;
+        const colors = palette.length >= 2
+          ? palette.map(color => resolveColorToRgb(this, color))
+          : darkSurface ? [paperRgb, inkRgb] : [inkRgb, paperRgb];
+        const levels = colors.length - 1;
+        const floyd = algorithm === 'floyd-steinberg';
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            const i = y * cols + x;
+            const tone = Math.max(0, Math.min(levels, luma[i] * levels / 255));
+            let level = Math.round(tone);
+            if (algorithm === 'bayer') {
+              level = Math.floor(tone + 1 - BAYER_8X8[(y & 7) * 8 + (x & 7)] / 255);
+            } else if (algorithm === 'atkinson' || floyd) {
+              const err = (luma[i] - level * 255 / levels) / (floyd ? 16 : 8);
+              if (x + 1 < cols) luma[i + 1] += err * (floyd ? 7 : 1);
+              if (!floyd && x + 2 < cols) luma[i + 2] += err;
               if (y + 1 < rows) {
-                if (x > 0) luma[idx + cols - 1]! += err;
-                luma[idx + cols]! += err;
-                if (x + 1 < cols) luma[idx + cols + 1]! += err;
+                if (x > 0) luma[i + cols - 1] += err * (floyd ? 3 : 1);
+                luma[i + cols] += err * (floyd ? 5 : 1);
+                if (x + 1 < cols) luma[i + cols + 1] += err;
               }
-              if (y + 2 < rows) {
-                luma[idx + cols * 2]! += err;
-              }
+              if (!floyd && y + 2 < rows) luma[i + cols * 2] += err;
             }
-          }
-        } else {
-          for (let y = 0; y < rows; y++) {
-            const rowOff = y * cols;
-            const by = (y & 7) << 3;
-            for (let x = 0; x < cols; x++) {
-              const idx = rowOff + x;
-              luma[idx] = luma[idx]! > BAYER_8X8[by + (x & 7)]! ? 255 : 0;
+            const color = colors[level];
+            for (let channel = 0; channel < 3; channel++) {
+              srcData[i * 4 + channel] = algorithm === 'duotone'
+                ? colors[0][channel] + (colors[levels][channel] - colors[0][channel]) * tone / levels
+                : color[channel];
             }
+            srcData[i * 4 + 3] = 255;
           }
-        }
-
-        for (let i = 0, p = 0; i < luma.length; i++, p += 4) {
-          const isBrightPixel = luma[i]! > 127;
-          // On light paper: dark image pixels draw ink; on dark paper: bright image pixels draw ink
-          const drawInk = darkSurface ? isBrightPixel : !isBrightPixel;
-          const rgb = drawInk ? inkRgb : paperRgb;
-          srcData[p] = rgb[0];
-          srcData[p + 1] = rgb[1];
-          srcData[p + 2] = rgb[2];
-          srcData[p + 3] = 255;
         }
 
         canvas.width = cols;

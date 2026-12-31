@@ -28,7 +28,7 @@ const groups = [
       {
         name: 'FlockingSwarms',
         summary: 'Transparenter Murmuration-Schwarm für helle und dunkle Flächen inkl. optionalem WCAG-Pause-Button.',
-        props: 'swarms={3} | particlesPerSwarm={70} | speed={1} | trail={0.76} | showControls={true}',
+        props: 'swarms={3} | particlesPerSwarm={70} | speed={1} | trail={0.76} | showControls={true} | pauseLabel | playLabel',
         snippet: `<FlockingSwarms height="400px" showControls={true} />`,
       },
     ],
@@ -40,31 +40,31 @@ const groups = [
       {
         name: 'BeforeAfter',
         summary: '0ms-Drag-Vergleichsregler über nativen <input type="range"> mit Slots für Astros <Image /> / <Picture />.',
-        props: 'before | after | altBefore | altAfter | initial={50} | orientation="horizontal" | aspectRatio',
+        props: 'before | after | altBefore | altAfter | initial={50} | orientation="horizontal" | aspectRatio | mode="slider" | "toggle" · demo | syncGroup | labelBefore | labelAfter | ariaLabel',
         snippet: `<BeforeAfter altBefore="RAW" altAfter="Grade" aspectRatio="16 / 10">\n  <Image slot="before" src={rawImg} alt="RAW" />\n  <Image slot="after" src={gradedImg} alt="Grade" />\n</BeforeAfter>`,
       },
       {
         name: 'ImageZoom',
         summary: 'Editorial-Lightbox über natives <dialog closedby="any"> und View-Transition-Morphing.',
-        props: 'src | zoomSrc | alt | caption | triggerLabel | dialogLabel',
+        props: 'src | zoomSrc | alt | caption | triggerLabel | dialogLabel | group | labels={ { previous, next, close, zoomIn, zoomOut, reset } }',
         snippet: `<ImageZoom src="/blueprint.jpg" zoomSrc="/blueprint-4k.jpg" alt="Grundriss" caption="FIG. 01" />`,
       },
       {
         name: 'DetailLoupe',
         summary: 'Optische Präzisions-Lupe mit Fadenkreuz-HUD und vollständiger Tastatursteuerung (Pfeiltasten).',
-        props: 'src | zoomSrc | alt | zoom={2.5} | lensSize={168} | shape="circle" | caption',
+        props: 'src | zoomSrc | alt | zoom={2.5} | lensSize={168} | shape="circle" | caption | ariaLabel | badge',
         snippet: `<DetailLoupe src="/watch-movement.jpg" zoom={2.8} lensSize={180} alt="Uhrwerk" />`,
       },
       {
         name: 'ImageDither',
         summary: 'Echtes 1-Bit Bill-Atkinson- oder Bayer-Dithering für Fotos und Grafiken, adaptiv für Light/Dark-Mode.',
-        props: 'src | alt | algorithm="atkinson" | pixelSize={2} | contrast={1.15} | revealOnHover={true}',
+        props: 'src | alt | algorithm="atkinson" | pixelSize={2} | contrast={1.15} | revealOnHover={true} | algorithm="floyd-steinberg" | "duotone" | palette (Schatten bis Lichter)',
         snippet: `<ImageDither src="/portrait.jpg" algorithm="atkinson" pixelSize={2} revealOnHover={true} />`,
       },
       {
         name: 'HotspotStage',
         summary: 'Interaktive Bild-Annotationen auf Basis der nativen Popover API (popover="auto") und CSS Anchor Positioning.',
-        props: 'src | alt | pins={[{ x, y, label, detail, code }]} | caption',
+        props: 'src | alt | pins={[{ x, y, label, detail, code }]} | caption | legend | pins[].target={ x, y } | Slots pin-0, pin-1 usw.',
         snippet: `<HotspotStage\n  src="/diagram.jpg"\n  pins={[{ x: 42, y: 35, label: 'Sensor', detail: 'Kalibriert auf 0.02mm' }]}\n/>`,
       },
     ],
@@ -88,13 +88,13 @@ const groups = [
       {
         name: 'HorizontalReel',
         summary: 'Horizontale Scroll-Snap-Galerie mit nativer CSS-Scroll-Fade-Maske, Tabular-Zähler und Live-Status.',
-        props: 'label="Galerie" | itemWidth="min(82vw, 420px)" | gap="1.25rem"',
+        props: 'label="Galerie" | itemWidth="min(82vw, 420px)" | gap="1.25rem" | thumbnails: { src, label }[] | progress | syncGroup | labels={ { previous, next, carousel, slide, of } }',
         snippet: `<HorizontalReel label="Fallstudien">\n  <article>Slide 1</article>\n  <article>Slide 2</article>\n</HorizontalReel>`,
       },
       {
         name: 'MarqueeTicker',
         summary: 'Compositor-beschleunigtes Endlos-Laufband mit Hover-Stopp, WCAG-Pause-Button und Reduced-Motion-Fallback.',
-        props: 'items={[]} | duration={28} | direction="left" | pauseOnHover={true} | showControls={true}',
+        props: 'items={[]} | duration={28} | direction="left" | pauseOnHover={true} | showControls={true} | pauseLabel | playLabel',
         snippet: `<MarqueeTicker items={['Astro 7', 'Zero Deps', 'Custom Elements']} duration={24} />`,
       },
     ],
@@ -106,19 +106,19 @@ const groups = [
       {
         name: 'StaggerText',
         summary: 'Unicode-sicheres Wort- oder Graphem-Splitting zur Astro-Build-Zeit (Intl.Segmenter) ohne Layout-Shift.',
-        props: 'text | as="h2" | by="words" | locale="de" | staggerMs | delayMs={0}',
+        props: 'text | as="h2" | by="words" | locale="de" | staggerMs | delayMs={0} | by="lines" (Zeilenumbrüche) | variant="mask" | "blur" | "slide"',
         snippet: `<StaggerText as="h1" by="words" text="Typografie ohne Client-Ballast." />`,
       },
       {
         name: 'TabularMetric',
         summary: 'Serverseitig vorformatierte Kennzahl (tabular-nums) mit sanftem Count-Up beim Eintritt in den Viewport.',
-        props: 'value | label | prefix | suffix | decimals={0} | locale="de-DE" | meta | animate={true}',
+        props: 'value | label | prefix | suffix | decimals={0} | locale="de-DE" | meta | animate={true} | previous | previousLabel | series | seriesLabel',
         snippet: `<TabularMetric value={99.8} decimals={1} suffix="%" label="Verfügbarkeit" />`,
       },
       {
         name: 'ReadingRuler',
         summary: 'Kalibrierter Scroll-Fortschritts-Maßstab über animation-timeline: scroll(root block).',
-        props: 'position="top" | variant="ticks" | label',
+        props: 'position="top" | variant="ticks" | label | targetSelector | chapterSelector | wordsPerMinute | timeLabel',
         snippet: `<ReadingRuler position="top" variant="ticks" label="Kapitel 01" />`,
       },
       {
@@ -136,8 +136,122 @@ const groups = [
       {
         name: 'CodeFrame',
         summary: 'Technischer Code-Rahmen mit Build-Time-Zeilennummern und barrierefreiem Invoker-Copy-Button.',
-        props: 'code | title | lang="astro" | lineNumbers={true} | copyLabel',
+        props: 'code | title | lang="astro" | lineNumbers={true} | copyLabel | syntax | highlight (Zeilennummern ab 1) | diff | files: { title, code, lang?, syntax?, highlight?, diff? }[] statt code | filesLabel | copiedLabel | errorLabel',
         snippet: `<CodeFrame title="astro.config.mjs" lang="js" code={snippet} />`,
+      },
+    ],
+  },
+  {
+    id: 'story',
+    category: '05 / Editorial Storytelling',
+    items: [
+      {
+        name: 'ScrollStory',
+        summary: 'Kapitel wechseln beim Scrollen das Bild. Auf schmalen Bildschirmen stehen Text und Bild zusammen.',
+        props: 'steps: { title, text?, src?, alt? }[] · Slots media-0, step-0 usw.',
+        snippet: `<ScrollStory steps={[{ title: "Plan", src: "/plan.jpg", alt: "Grundriss" }, { title: "Material" }]}>\n  <ImageZoom slot="media-1" src="/render.jpg" alt="Fassade" />\n  <p slot="step-1">Vergrößere die Oberfläche.</p>\n</ScrollStory>`,
+      },
+      {
+        name: 'MarginNote',
+        summary: 'Randnotiz mit aufklappbarem Inhalt auf kleinen Bildschirmen.',
+        props: 'label · Default-Slot',
+        snippet: `<MarginNote label="Quelle">Messreihe vom 3. Mai</MarginNote>`,
+      },
+      {
+        name: 'TextHighlight',
+        summary: 'Textmarker mit Scroll-Animation und statischem Fallback.',
+        props: 'color · Default-Slot',
+        snippet: `<p>Die <TextHighlight>erste Messung</TextHighlight> zählt.</p>`,
+      },
+      {
+        name: 'ChapterNavigation',
+        summary: 'Links zum vorigen und nächsten Kapitel mit Fortschrittsanzeige.',
+        props: 'chapters: { title, href }[] | current (ab 0) | label',
+        snippet: `<ChapterNavigation current={0} chapters={[{ title: "Start", href: "#start" }, { title: "Plan", href: "#plan" }]} />`,
+      },
+    ],
+  },
+  {
+    id: 'data',
+    category: '06 / Daten und Messwerte',
+    items: [
+      {
+        name: 'Sparkline',
+        summary: 'Beim Rendern berechnete SVG-Verlaufskurve mit Textalternative.',
+        props: 'values: number[] | label',
+        snippet: `<Sparkline values={[7, 5, 8, 12]} label="Anstieg von 7 auf 12" />`,
+      },
+      {
+        name: 'DeltaMetric',
+        summary: 'Kennzahl mit Vorwert und absoluter Differenz. Die Animation ist standardmäßig aus.',
+        props: 'value | previous | label | alle weiteren TabularMetric-Props',
+        snippet: `<DeltaMetric value={720} previous={940} label="Ladezeit" suffix=" ms" />`,
+      },
+      {
+        name: 'RangeGauge',
+        summary: 'Messskala mit optionalem Zielbereich.',
+        props: 'label | value | min=0 | max=100 | target: [number, number] | unit',
+        snippet: `<RangeGauge value={63} label="Last" target={[45, 70]} unit=" %" />`,
+      },
+      {
+        name: 'ComparisonBars',
+        summary: 'Horizontale Balken mit gemeinsamer Nulllinie für positive und negative Werte.',
+        props: 'items: { label, value }[] | unit | locale',
+        snippet: `<ComparisonBars items={[{ label: "A", value: 27 }, { label: "B", value: 18 }]} unit=" KB" />`,
+      },
+      {
+        name: 'SpecTable',
+        summary: 'Datenblatt mit Zeilen- und Spaltenüberschriften, Einheiten und horizontalem Scrollen.',
+        props: 'caption | columns: string[] | rows: { label, values, unit? }[]',
+        snippet: `<SpecTable caption="Maße" columns={["S", "M"]} rows={[{ label: "Breite", values: [30, 45], unit: "cm" }]} />`,
+      },
+      {
+        name: 'Timeline',
+        summary: 'Chronologische Liste in der übergebenen Reihenfolge mit maschinenlesbaren Datumsangaben.',
+        props: 'events: { date, title, text?, dateLabel? }[]',
+        snippet: `<Timeline events={[{ date: "2026-03", dateLabel: "März", title: "Konzept" }]} />`,
+      },
+    ],
+  },
+  {
+    id: 'print',
+    category: '07 / Bildfolgen und Druck',
+    items: [
+      {
+        name: 'ImageSequence',
+        summary: 'Scrollgesteuerte Bildfolge mit begrenztem Vorladen benachbarter Frames. Bei reduzierter Bewegung bleibt das erste Bild stehen.',
+        props: 'frames: string[] | alt | scrollHeight="240vh" | preload=2',
+        snippet: `<ImageSequence frames={["/01.webp", "/02.webp", "/03.webp"]} alt="Ansichten des Gehäuses" />`,
+      },
+      {
+        name: 'ImageCompare',
+        summary: 'Zwei Bilder mit gemeinsamem Zoom und Bildausschnitt.',
+        props: 'left, right: { src, alt, caption? } | label | labels',
+        snippet: `<ImageCompare left={{ src: "/a.jpg", alt: "Skizze" }} right={{ src: "/b.jpg", alt: "Fassade" }} />`,
+      },
+      {
+        name: 'Filmstrip',
+        summary: 'Galerie mit Vorschaubildern, Bildzähler, Fortschritt und Pfeiltasten.',
+        props: 'images: { src, alt, thumbnail?, caption? }[] | label | labels | syncGroup',
+        snippet: `<Filmstrip images={[{ src: "/a.jpg", alt: "Nordseite" }, { src: "/b.jpg", alt: "Südseite" }]} />`,
+      },
+      {
+        name: 'HalftoneImage',
+        summary: 'Druckraster mit helligkeitsabhängiger Punktgröße und einstellbarem Winkel.',
+        props: 'src | alt | caption | angle=22.5 | cellSize=10',
+        snippet: `<HalftoneImage src="/studie.jpg" alt="Lichtstudie" angle={30} cellSize={6} />`,
+      },
+      {
+        name: 'AsciiImage',
+        summary: 'Bild aus Zeichen mit frei wählbarer Zeichenfolge von dunkel nach hell.',
+        props: 'src | alt | caption | characters | cellSize=10',
+        snippet: `<AsciiImage src="/haus.jpg" alt="Fassade" characters="@%#*+=:. " />`,
+      },
+      {
+        name: 'NoiseSurface',
+        summary: 'Statische SVG-Textur für Papier, Filmkorn oder Druck mit optionalem Inhalt.',
+        props: 'variant="paper" | "grain" | "print" · opacity=.25 | seed=4 | height | Default-Slot',
+        snippet: `<NoiseSurface variant="grain" height="18rem" />`,
       },
     ],
   },
@@ -157,6 +271,10 @@ const tocHeadings = [
 
 const themingCss = `:root {
   color-scheme: light dark;
+  --casoon-radius: 10px;
+  --casoon-border: 1px solid color-mix(in oklab, currentColor 16%, transparent);
+  --casoon-surface: light-dark(#faf9f5, #18181c);
+  --casoon-mono: ui-monospace, monospace;
   --casoon-accent: light-dark(#c2410c, #fb923c);
 }`;
 ---
@@ -276,10 +394,10 @@ const themingCss = `:root {
 
   <div class="container">
     <header class="docs-hero">
-      <p class="docs-eyebrow">Technische Referenz · v1.2</p>
+      <p class="docs-eyebrow">Technische Referenz</p>
       <StaggerText as="h1" class="docs-title" text="Komponenten-API & Theming" />
       <p class="docs-lead">
-        Alle 18 Komponenten sind frei von externen Laufzeit-Abhängigkeiten, vollständig
+        Alle {groups.reduce((sum, group) => sum + group.items.length, 0)} Komponentengruppen sind frei von externen Laufzeit-Abhängigkeiten, vollständig
         TypeScript-typisiert und sowohl über <code>@casoon/astro-components</code> als auch als
         Einzel-Subpath importierbar. Die Seitenleiste nutzt live <code>&lt;TableOfContents /&gt;</code>.
       </p>
@@ -295,7 +413,7 @@ const themingCss = `:root {
           <h2 class="group-heading">00 / Globales Theming</h2>
           <div class="spec-card">
             <div>
-              <h3>CSS Color-Scheme & Accent Token</h3>
+              <h3>Farben, Rahmen und Typografie</h3>
               <p class="spec-summary">
                 Sämtliche CSS- und Canvas-Komponenten lesen <code>currentColor</code> sowie
                 <code>--casoon-accent</code> live aus und reagieren automatisch auf System- oder

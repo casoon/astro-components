@@ -1,0 +1,9 @@
+---
+import { StaggerText } from '@casoon/astro-components';
+---
+
+<div style="display: grid; gap: 1.5rem; font-size: 1.5rem; font-weight: 600">
+  <StaggerText as="p" locale="en" text="Words rise out of a mask." />
+  <StaggerText as="p" locale="en" by="chars" variant="blur" text="Characters come into focus." />
+  <StaggerText as="p" locale="en" by="lines" variant="slide" text={'Lines slide in\none after the other.'} />
+</div>

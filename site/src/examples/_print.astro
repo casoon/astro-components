@@ -1,0 +1,23 @@
+---
+import { AsciiImage, HalftoneImage, ImageDither } from '@casoon/astro-components';
+import study from '../assets/scenes/study.webp';
+---
+
+<div style="display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr))">
+  <ImageDither src={study.src} alt="Sphere, column and arch" caption="ImageDither" />
+  <HalftoneImage src={study.src} alt="Sphere, column and arch" cellSize={6} caption="HalftoneImage" />
+  <div class="night">
+    <AsciiImage src={study.src} alt="Sphere, column and arch" cellSize={8} characters=" .:-=+*#%@" caption="AsciiImage" />
+  </div>
+</div>
+
+<style>
+  /* Light characters on a dark ground, so the scale runs from empty to dense. */
+  .night :global(casoon-print-image) {
+    --casoon-surface: #0c0d14;
+    color: #eef0f4;
+  }
+  .night :global(figcaption) {
+    color: var(--heading);
+  }
+</style>

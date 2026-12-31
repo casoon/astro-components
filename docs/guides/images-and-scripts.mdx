@@ -1,0 +1,36 @@
+---
+title: Images and scripts
+description: Imported images, view transitions and content security policies.
+order: 3
+---
+
+## Imported images
+
+Components with a slot take an `<Image />` or `<Picture />` from `astro:assets`, with all sizes and formats Astro generates:
+
+```astro
+<DetailLoupe alt="Map of the harbour">
+  <Image src={map} alt="Map of the harbour" widths={[640, 1280]} sizes="100vw" />
+</DetailLoupe>
+```
+
+Components with `src` take a URL. For an imported image that is `image.src`:
+
+```astro
+---
+import portrait from '../assets/portrait.webp';
+---
+<HalftoneImage src={portrait.src} alt="Portrait" />
+```
+
+## View transitions
+
+The interactive components are custom elements. They start when they enter the page and clean up when they leave it, so they keep working with `<ClientRouter />` from `astro:transitions`.
+
+## Several on one page
+
+You can use each component as often as you like. Astro includes the script of a component once per page. Components with a `syncGroup` or `group` prop only affect others with the same name.
+
+## Content security policy
+
+The scripts are ordinary Astro scripts, bundled or inlined by your build. With `security.csp` in the Astro config, Astro adds their hashes to the policy. Some components set CSS variables through `style` attributes, which `style-src` has to allow.

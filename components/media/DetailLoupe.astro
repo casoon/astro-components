@@ -10,6 +10,8 @@ export interface Props {
   zoom?: number;
   /** Diameter of the inspection lens in CSS pixels (default: 168) */
   lensSize?: number;
+  ariaLabel?: string;
+  badge?: string;
   /** Lens geometry */
   shape?: 'circle' | 'square';
   /** Optional caption below the frame */
@@ -22,7 +24,7 @@ const {
   zoomSrc,
   alt = '',
   zoom = 2.5,
-  lensSize = 168,
+  lensSize = 168, ariaLabel, badge = 'LUPE',
   shape = 'circle',
   caption,
   class: className = '',
@@ -40,7 +42,7 @@ const {
       class="loupe-stage"
       tabindex="0"
       role="group"
-      aria-label={alt ? `${alt} — Detail-Lupe (Pfeiltasten zum Bewegen)` : 'Detail-Lupe (Pfeiltasten zum Bewegen)'}
+      aria-label={ariaLabel ?? (alt ? `${alt} — Detail-Lupe (Pfeiltasten zum Bewegen)` : 'Detail-Lupe (Pfeiltasten zum Bewegen)')}
     >
       <div class="loupe-source">
         {Astro.slots.has('default') ? <slot /> : src && <img src={src} alt={alt} loading="lazy" decoding="async" />}
@@ -51,7 +53,7 @@ const {
         <span class="loupe-hud">{zoom.toFixed(1)}×</span>
       </div>
 
-      <span class="loupe-badge" aria-hidden="true">{zoom.toFixed(1)}× LUPE</span>
+      <span class="loupe-badge" aria-hidden="true">{zoom.toFixed(1)}× {badge}</span>
     </div>
     {caption && <figcaption class="loupe-caption">{caption}</figcaption>}
   </figure>
@@ -69,12 +71,12 @@ const {
   .loupe-stage {
     position: relative;
     overflow: hidden;
-    border-radius: 10px;
-    border: 1px solid color-mix(in oklab, currentColor 13%, transparent);
+    border-radius: var(--casoon-radius, 10px);
+    border: var(--casoon-border, 1px solid color-mix(in oklab, currentColor 13%, transparent));
     background: color-mix(in oklab, currentColor 4%, transparent);
     cursor: crosshair;
     user-select: none;
-    touch-action: none;
+    touch-action: pinch-zoom;
   }
 
   .loupe-stage:focus-visible {
@@ -114,7 +116,7 @@ const {
   }
 
   .casoon-loupe.is-square .loupe-glass {
-    border-radius: 12px;
+    border-radius: var(--casoon-radius, 12px);
   }
 
   .casoon-loupe.is-active .loupe-glass {
@@ -166,7 +168,7 @@ const {
     border-radius: 4px;
     background: rgba(12, 12, 14, 0.78);
     color: #fafafa;
-    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-family: var(--casoon-mono, ui-monospace, 'SF Mono', Menlo, monospace);
     font-size: 0.62rem;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.05em;
@@ -184,7 +186,7 @@ const {
     color: rgba(250, 250, 250, 0.92);
     border: 1px solid rgba(255, 255, 255, 0.15);
     backdrop-filter: blur(6px);
-    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-family: var(--casoon-mono, ui-monospace, 'SF Mono', Menlo, monospace);
     font-size: 0.68rem;
     letter-spacing: 0.06em;
     pointer-events: none;
@@ -197,9 +199,9 @@ const {
 
   .loupe-caption {
     margin-top: 0.6rem;
-    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-family: var(--casoon-mono, ui-monospace, 'SF Mono', Menlo, monospace);
     font-size: 0.75rem;
-    color: color-mix(in oklab, currentColor 66%, transparent);
+    color: color-mix(in oklab, currentColor 72%, transparent);
   }
 </style>
 
@@ -308,6 +310,7 @@ const {
         } else if (e.key === 'Escape') {
           this.classList.remove('is-active');
         }
+        if (e.key.startsWith('Arrow')) this.classList.add('is-active');
       };
 
       stage.addEventListener('pointerenter', onPointerEnter);

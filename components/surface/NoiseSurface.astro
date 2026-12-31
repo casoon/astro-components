@@ -1,0 +1,26 @@
+---
+export interface Props {
+  variant?: 'paper' | 'grain' | 'print';
+  opacity?: number;
+  seed?: number;
+  height?: string;
+  class?: string;
+}
+const { variant = 'paper', opacity = .25, seed = 4, height = '100%', class: className } = Astro.props;
+const id = 'noise-' + Math.random().toString(36).slice(2);
+const frequency = { paper: '.24 .6', grain: '.85', print: '.42' }[variant];
+---
+<div class={className} style={{ height }}>
+  <svg width="100%" height="100%" aria-hidden="true" style={{ opacity }}>
+    <filter id={id}>
+      <feTurbulence type={variant === 'print' ? 'turbulence' : 'fractalNoise'} baseFrequency={frequency} numOctaves={variant === 'paper' ? 3 : 1} seed={seed} />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="100%" height="100%" filter={`url(#${id})`} />
+  </svg>
+  <slot />
+</div>
+<style>
+  div { position: relative; isolation: isolate; overflow: hidden; }
+  svg { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+</style>

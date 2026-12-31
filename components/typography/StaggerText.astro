@@ -5,7 +5,8 @@ export interface Props {
   /** Semantic HTML tag to render */
   as?: 'h1' | 'h2' | 'h3' | 'h4' | 'p' | 'span' | 'blockquote';
   /** Granularity of build-time segmentation */
-  by?: 'words' | 'chars';
+  by?: 'words' | 'chars' | 'lines';
+  variant?: 'mask' | 'slide' | 'blur';
   /** Locale passed to Intl.Segmenter for proper grapheme/word boundaries */
   locale?: string;
   /** Delay step between consecutive segments in milliseconds (default: 28 for words, 14 for chars) */
@@ -20,6 +21,7 @@ const {
   as: Tag = 'h2',
   by = 'words',
   locale = 'de',
+  variant = 'mask',
   staggerMs,
   delayMs = 0,
   class: className = '',
@@ -36,7 +38,9 @@ interface Token {
 const tokens: Token[] = [];
 let activeIndex = 0;
 
-if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+if (by === 'lines') {
+  text.split(/\r?\n/).forEach((value, index) => tokens.push({ value, isSpace: false, index }));
+} else if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
   const segmenter = new Intl.Segmenter(locale, {
     granularity: by === 'chars' ? 'grapheme' : 'word',
   });
@@ -62,7 +66,7 @@ if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
 }
 ---
 
-<casoon-stagger-text class="casoon-stagger-host">
+<casoon-stagger-text class="casoon-stagger-host" data-by={by} data-variant={variant}>
   <Tag
     class:list={['casoon-stagger', className]}
     style={`--stagger-step:${stepMs}ms;--stagger-delay:${delayMs}ms;`}
@@ -120,16 +124,22 @@ if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
     display: inline-block;
   }
 
+  [data-by="lines"] .stagger-mask { display: block; min-height: 1em; }
+  [data-by="lines"] .stagger-unit { display: block; }
+  [data-variant="blur"] .stagger-mask, [data-variant="slide"] .stagger-mask { overflow: visible; }
   @media (prefers-reduced-motion: no-preference) {
     casoon-stagger-text.is-ready .stagger-unit {
       transform: translateY(108%);
       opacity: 0;
       transition:
+        filter .55s ease,
         transform 0.62s cubic-bezier(0.16, 1, 0.3, 1),
         opacity 0.45s ease-out;
       transition-delay: calc(var(--stagger-delay, 0ms) + var(--i, 0) * var(--stagger-step, 30ms));
     }
 
+    [data-variant="blur"].is-ready:not(.is-visible) .stagger-unit { transform: none; filter: blur(.25em); }
+    [data-variant="slide"].is-ready:not(.is-visible) .stagger-unit { transform: translateX(-.6em); }
     casoon-stagger-text.is-ready.is-visible .stagger-unit {
       transform: translateY(0%);
       opacity: 1;

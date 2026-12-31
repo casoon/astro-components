@@ -1,0 +1,14 @@
+---
+import { DeltaMetric } from '@casoon/astro-components';
+---
+
+<DeltaMetric
+  locale="en-US"
+  label="Load time"
+  value={780}
+  previous={940}
+  previousLabel="Before"
+  suffix=" ms"
+  series={[940, 970, 850, 820, 780]}
+  seriesLabel="Load time over five releases"
+/>

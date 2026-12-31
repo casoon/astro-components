@@ -1,0 +1,44 @@
+---
+import PanControls, { type ZoomLabels } from './PanControls.astro';
+interface Panel { src: string; alt: string; caption?: string }
+export interface Props {
+  left: Panel;
+  right: Panel;
+  label?: string;
+  labels?: ZoomLabels;
+  class?: string;
+}
+const { left, right, labels, label = 'Bildvergleich', class: className } = Astro.props;
+---
+<casoon-image-compare class={className}>
+  <div data-viewport tabindex="0" role="group" aria-label={label}>
+    {[left, right].map(panel => (
+      <figure>
+        <div class="frame"><img src={panel.src} alt={panel.alt} loading="lazy" draggable="false" /></div>
+        {panel.caption && <figcaption>{panel.caption}</figcaption>}
+      </figure>
+    ))}
+  </div>
+  <PanControls labels={labels} />
+</casoon-image-compare>
+<style>
+  casoon-image-compare { display: grid; gap: .75rem; }
+  [data-viewport] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; cursor: grab; }
+  [data-viewport]:focus-visible { outline: 2px solid var(--casoon-accent, #c2410c); outline-offset: 3px; }
+  figure { margin: 0; }
+  .frame { overflow: hidden; border-radius: var(--casoon-radius, 10px); }
+  img { display: block; width: 100%; user-select: none; }
+  figcaption { margin-top: .5rem; font-size: .85rem; }
+</style>
+<script>
+  import { bindPan } from '../../client/pan';
+  class ImageCompare extends HTMLElement {
+    controller?: AbortController;
+    connectedCallback() {
+      this.controller = new AbortController();
+      bindPan(this, this.controller.signal);
+    }
+    disconnectedCallback() { this.controller?.abort(); }
+  }
+  if (!customElements.get('casoon-image-compare')) customElements.define('casoon-image-compare', ImageCompare);
+</script>

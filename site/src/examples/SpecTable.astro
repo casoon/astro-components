@@ -1,0 +1,13 @@
+---
+import { SpecTable } from '@casoon/astro-components';
+---
+
+<SpecTable
+  caption="Export profiles"
+  columns={['Web', 'Print']}
+  rows={[
+    { label: 'Width', values: [1440, 4800], unit: 'px' },
+    { label: 'Resolution', values: [144, 300], unit: 'ppi' },
+    { label: 'Colour profile', values: ['sRGB', 'CMYK'] },
+  ]}
+/>

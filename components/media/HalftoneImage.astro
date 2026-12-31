@@ -1,0 +1,12 @@
+---
+import PrintImage from './PrintImage.astro';
+export interface Props {
+  src: string;
+  alt: string;
+  caption?: string;
+  angle?: number;
+  cellSize?: number;
+  class?: string;
+}
+---
+<PrintImage {...Astro.props} mode="halftone" />

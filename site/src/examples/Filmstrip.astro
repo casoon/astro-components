@@ -1,0 +1,19 @@
+---
+import { Filmstrip } from '@casoon/astro-components';
+import { reelLabels } from './labels';
+import day from '../assets/scenes/courtyard-day.webp';
+import arcade from '../assets/scenes/arcade-day.webp';
+import basin from '../assets/scenes/basin-day.webp';
+import tower from '../assets/scenes/tower-day.webp';
+---
+
+<Filmstrip
+  label="Courtyard views"
+  labels={reelLabels}
+  images={[
+    { src: day.src, alt: 'Courtyard from the front', caption: 'Front' },
+    { src: arcade.src, alt: 'Arcade with a turquoise sphere', caption: 'Arcade' },
+    { src: basin.src, alt: 'Water basin seen from above', caption: 'Basin' },
+    { src: tower.src, alt: 'Tower with a deep window', caption: 'Tower' },
+  ]}
+/>

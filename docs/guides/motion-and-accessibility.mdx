@@ -1,0 +1,62 @@
+---
+title: Motion and accessibility
+description: What the components do with reduced motion, a keyboard and no JavaScript.
+order: 2
+---
+
+## Reduced motion
+
+With `prefers-reduced-motion: reduce`:
+
+- canvas surfaces draw one still frame,
+- `ScrollStory` places every image next to its text,
+- `ImageSequence` shows its first frame,
+- `ScrollMaskHero` is open from the start and `StickyStackItem` no longer sticks,
+- `MarqueeTicker` becomes a row to scroll by hand,
+- `TextHighlight` and `StaggerText` appear at once, and `MagneticAction` stays in place.
+
+`MarqueeTicker` has a pause button by default. `TopoContours`, `DitherSurface` and `FlockingSwarms` get one with `showControls`.
+
+## Keyboard
+
+<Keymap
+  groups={[
+    { heading: 'ImageZoom, ImageCompare', items: [
+      { label: 'Zoom', keys: ['+', '−'] },
+      { label: 'Reset', keys: ['0'] },
+      { label: 'Move the enlarged image', keys: ['←', '→', '↑', '↓'] },
+      { label: 'Close the dialog', keys: ['Esc'] },
+    ] },
+    { heading: 'Filmstrip, HorizontalReel, CodeFrame tabs', items: [
+      { label: 'Previous, next', keys: ['←', '→'] },
+      { label: 'First, last', keys: ['Home', 'End'] },
+    ] },
+    { heading: 'BeforeAfter, DetailLoupe', items: [
+      { label: 'Move handle or lens', keys: ['←', '→', '↑', '↓'] },
+    ] },
+  ]}
+/>
+
+`Shift` with an arrow key takes larger steps in `BeforeAfter` and `DetailLoupe`. In an `ImageZoom` group, `←` and `→` change the image while it is not enlarged.
+
+## Pointer and touch
+
+Nothing depends on dragging: the comparison handle follows a click, reels have buttons, and in an enlarged image a click moves that point to the centre. Buttons have a target of at least 44 pixels; the pins of `HotspotStage` measure 28 pixels with a mouse and 44 by touch.
+
+## Contrast mode
+
+With forced colours in the system, handles, bars, scales and focus rings use system colours.
+
+## Without JavaScript
+
+Text, images and values are in the HTML. Sliders stay at their starting position, stories and code tabs show everything, and figures show their final value. Canvas effects are missing; the original images remain.
+
+## What you decide
+
+- `ScrollMaskHero` sets white text over your image. Choose a picture that is dark behind the text.
+- `ScrollMaskHero` renders its title as `h1`, `ScrollStory` and `StickyStackItem` use `h3`. Place them so that the outline of the page has no gaps.
+- Your value for `--casoon-accent` needs 3:1 against the background for lines and handles, and 4.5:1 where it colours text, as in the numbers of `ScrollStory` and `StickyStackItem`.
+
+## What is tested
+
+The test suite runs in Chromium and WebKit. It covers the keyboard, touch, reduced motion, page changes with `<ClientRouter />` and pages without JavaScript. axe checks all components in light and dark, including open dialogs, popovers and tabs, against the rules for WCAG 2.2 AA. It does not replace a check of your own page: contrast depends on your colours, and alternative texts depend on you.

@@ -1,4 +1,6 @@
 ---
+import MotionToggle from './MotionToggle.astro';
+
 export interface Props {
   /** Size of each quantized dither pixel in CSS px (default: 3) */
   pixelSize?: number;
@@ -12,6 +14,10 @@ export interface Props {
   accent?: boolean;
   /** Container CSS height (default: "100%") */
   height?: string;
+  /** Show a Pause/Play button (WCAG 2.2.2) */
+  showControls?: boolean;
+  pauseLabel?: string;
+  playLabel?: string;
   class?: string;
 }
 
@@ -22,6 +28,8 @@ const {
   bias = -0.08,
   accent = false,
   height = '100%',
+  showControls = false,
+  pauseLabel = 'Pause', playLabel = 'Play',
   class: className = '',
 } = Astro.props;
 ---
@@ -34,9 +42,9 @@ const {
   data-contrast={contrast}
   data-bias={bias}
   data-accent={accent ? 'true' : 'false'}
-  aria-hidden="true"
 >
-  <canvas></canvas>
+  <canvas aria-hidden="true"></canvas>
+  {showControls && <MotionToggle pauseLabel={pauseLabel} playLabel={playLabel} />}
 </casoon-dither-surface>
 
 <style>
@@ -88,6 +96,7 @@ const {
 
 <script>
   import {
+    bindMotionToggle,
     mountManagedCanvas,
     resolveColorToRgb,
     type ManagedCanvasController,
@@ -107,6 +116,7 @@ const {
 
   class CasoonDitherSurface extends HTMLElement {
     #controller: ManagedCanvasController | null = null;
+    #unbindToggle: (() => void) | null = null;
 
     connectedCallback() {
       if (this.#controller) return;
@@ -200,9 +210,11 @@ const {
           ctx.drawImage(offscreen, 0, 0, cols * pixelSize, rows * pixelSize);
         },
       });
+      this.#unbindToggle = bindMotionToggle(this, this.#controller);
     }
 
     disconnectedCallback() {
+      this.#unbindToggle?.();
       this.#controller?.destroy();
       this.#controller = null;
     }

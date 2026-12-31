@@ -1,0 +1,64 @@
+---
+/**
+ * Runs one example. `data-demo` is the theme's mark for a live stage: scripts of the example may
+ * sit inside it (Astro emits them where the component is used).
+ */
+import { example } from '../examples';
+
+interface Props {
+  name: string;
+  /** Accessible name of the stage. Default: the component name. */
+  label?: string;
+  /** Without frame and padding: the example fills its container. */
+  bare?: boolean;
+}
+const { name, label = `${name}, live`, bare = false } = Astro.props;
+const { Live } = example(name);
+const Example = Live as unknown as typeof import('../examples/TextHighlight.astro').default;
+---
+
+<div class:list={['stage', bare && 'bare']} data-demo role="group" aria-label={label}>
+  <Example />
+</div>
+
+<style>
+  .stage {
+    /* The tokens of the package, taken from the theme. */
+    --casoon-accent: var(--accent);
+    --casoon-surface: var(--surface);
+    --casoon-border: 1px solid var(--border-strong);
+    --casoon-mono: var(--font-mono);
+    --casoon-radius: 12px;
+
+    padding: clamp(16px, 3vw, 28px);
+    border: 1px solid var(--border);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    color: var(--heading);
+  }
+  .bare {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  /* The theme styles tables in docs text; inside a stage SpecTable keeps its own look. */
+  .stage :global(table) {
+    display: table;
+    margin: 0;
+    border: 0;
+    border-collapse: collapse;
+    border-radius: 0;
+    font-size: inherit;
+  }
+  .stage :global(:is(th, td)) {
+    padding: 0.8rem;
+    border-bottom: var(--casoon-border);
+    background: none;
+    text-align: end;
+  }
+  .stage :global(th[scope='row']) {
+    padding-inline-start: 0;
+    text-align: start;
+  }
+</style>

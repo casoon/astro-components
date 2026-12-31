@@ -1,0 +1,15 @@
+---
+import { ChapterNavigation } from '@casoon/astro-components';
+---
+
+<ChapterNavigation
+  label="Chapters"
+  previousLabel="Previous chapter"
+  nextLabel="Next chapter"
+  current={1}
+  chapters={[
+    { title: 'Drawing', href: '#scrollstory' },
+    { title: 'Material', href: '#marginnote' },
+    { title: 'Light', href: '#texthighlight' },
+  ]}
+/>

@@ -1,0 +1,9 @@
+---
+import type { ImageMetadata } from 'astro';
+import { ImageSequence } from '@casoon/astro-components';
+
+const files = import.meta.glob<{ default: ImageMetadata }>('../assets/scenes/orbit/*.webp', { eager: true });
+const frames = Object.keys(files).sort().map((path) => files[path].default.src);
+---
+
+<ImageSequence frames={frames} alt="Camera moving around the courtyard from left to right" scrollHeight="200vh" />
