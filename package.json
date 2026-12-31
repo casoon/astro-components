@@ -1,6 +1,6 @@
 {
   "name": "@casoon/astro-components",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Zero-dependency editorial, tactile & motion primitives for Astro — built on modern CSS, Custom Elements, and Retina Canvas.",
   "type": "module",
   "main": "./index.ts",

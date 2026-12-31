@@ -5,6 +5,8 @@ All notable changes to `@casoon/astro-components` are listed here. The package f
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-31
+
 ### Added
 
 - **Code:** `CodeFrame` shows file tabs, syntax colours rendered at build time, highlighted lines
@@ -45,7 +47,6 @@ All notable changes to `@casoon/astro-components` are listed here. The package f
 - **Accessibility:** secondary text and line numbers reach a contrast of 4.5:1.
 - **Accessibility:** handles, bars, scales and focus rings stay visible with forced colours.
 - **Code:** long lines in `CodeFrame` can be scrolled with the keyboard in every browser.
-- **Surfaces:** the drawn surfaces use their light lines on dark pages when no colours are set.
 - **Image tools:** the trigger of `ImageZoom` includes the alternative text of its image, its close button
   is named after its visible text, and the dialog scrolls when the window is too low for it.
 - **Image tools:** the focus ring of `HotspotStage` pins is visible on light images.
@@ -55,6 +56,7 @@ All notable changes to `@casoon/astro-components` are listed here. The package f
 - **Sections:** links used as slides in `HorizontalReel` keep their role and name.
 - **Sections:** the left edge of `HorizontalReel` no longer fades at the start of the row when the CSS
   was minified.
+- **Surfaces:** the drawn surfaces use their light lines on dark pages when no colours are set.
 
 ## [1.2.0] - 2026-12-28
 
