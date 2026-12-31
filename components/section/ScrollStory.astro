@@ -4,19 +4,23 @@ export interface Props {
   class?: string;
 }
 const { steps, class: className } = Astro.props;
+// Astro 5 and 6 only accept static names in <slot>.
+const slot = async (name: string) => Astro.slots.has(name) ? Astro.slots.render(name) : undefined;
+const media = await Promise.all(steps.map((_, i) => slot(`media-${i}`)));
+const texts = await Promise.all(steps.map((_, i) => slot(`step-${i}`)));
 ---
 <casoon-scroll-story class={className} style={{ '--steps': steps.length }}>
   {steps.map((step, i) => (
     <>
       <div class="visual">
-        <slot name={`media-${i}`}>
-          {step.src && <img src={step.src} alt={step.alt ?? ''} loading="lazy" />}
-        </slot>
+        {media[i] !== undefined
+          ? <Fragment set:html={media[i]} />
+          : step.src && <img src={step.src} alt={step.alt ?? ''} loading="lazy" />}
       </div>
       <section tabindex="-1">
         <span aria-hidden="true">{String(i + 1).padStart(2, '0')} / {String(steps.length).padStart(2, '0')}</span>
         <h3>{step.title}</h3>
-        <slot name={`step-${i}`}>{step.text && <p>{step.text}</p>}</slot>
+        {texts[i] !== undefined ? <Fragment set:html={texts[i]} /> : step.text && <p>{step.text}</p>}
       </section>
     </>
   ))}

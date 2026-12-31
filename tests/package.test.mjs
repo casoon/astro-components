@@ -216,3 +216,11 @@ test('docs/ and the examples of the project site cover every component and prop'
     }
   }
 });
+
+test('component markup compiles with Astro 5 and 6: static slot names, no type assertions', () => {
+  for (const file of listAstroFiles(path.join(rootDir, 'components'))) {
+    const markup = fs.readFileSync(file, 'utf8').split(/^---$/m).slice(2).join('---').split(/<style|<script/)[0];
+    assert.doesNotMatch(markup, /<slot[^>]*\bname=\{/, `${file}: computed slot name`);
+    assert.doesNotMatch(markup, /[\w)}\]] as [A-Z]\w*</, `${file}: type assertion in markup`);
+  }
+});

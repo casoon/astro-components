@@ -25,6 +25,9 @@ const { lineNumbers = true, copyLabel, copiedLabel = 'Kopiert', errorLabel = 'Fe
 const files = 'files' in props ? props.files : [props];
 const uid = `casoon-code-${Math.random().toString(36).slice(2, 10)}`;
 const tabbed = files.length > 1;
+// Typed here because the compiler of Astro 5 and 6 cannot read these types inside markup.
+const invoker = (id: string): Record<string, string> => ({ command: '--copy', commandfor: id });
+const codeLang = (lang: string) => lang as ComponentProps<typeof Code>['lang'];
 ---
 <casoon-code-frame class:list={['casoon-code', className]}>
   {tabbed && <div role="tablist" aria-label={filesLabel} hidden>
@@ -36,7 +39,6 @@ const tabbed = files.length > 1;
     const lines = trimmed.split('\n');
     const snippetId = `${uid}-${i}`;
     const resolvedCopyLabel = copyLabel ?? `${title ?? lang.toUpperCase()} Code kopieren`;
-    const invokerAttrs = { command: '--copy', commandfor: snippetId } as Record<string, string>;
     return (
       <div id={`${uid}-panel-${i}`} role={tabbed ? 'tabpanel' : undefined}
         aria-labelledby={tabbed ? `${uid}-tab-${i}` : undefined}>
@@ -53,7 +55,7 @@ const tabbed = files.length > 1;
               aria-label={resolvedCopyLabel}
               data-copied-label={copiedLabel}
               data-error-label={errorLabel}
-              {...invokerAttrs}
+              {...invoker(snippetId)}
             >
               <svg class="icon-copy" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                 <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
@@ -77,7 +79,7 @@ const tabbed = files.length > 1;
           }
           {syntax || diff || highlight.length ? (
             <div class="code-rich" id={snippetId}>
-              <Code code={trimmed} lang={(syntax ? lang : 'plaintext') as ComponentProps<typeof Code>['lang']}
+              <Code code={trimmed} lang={codeLang(syntax ? lang : 'plaintext')}
                 defaultColor={false} themes={{ light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' }}
                 transformers={[{
                   line(node, line) {

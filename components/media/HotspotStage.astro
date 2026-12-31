@@ -36,6 +36,11 @@ const {
 } = Astro.props;
 
 const uid = Math.random().toString(36).slice(2, 9);
+// Astro 5 and 6 only accept static names in <slot>.
+const details = await Promise.all(pins.map((_, i) => {
+  const name = `pin-${i}`;
+  return Astro.slots.has(name) ? Astro.slots.render(name) : undefined;
+}));
 ---
 
 <div class:list={['casoon-hotspots', className]}>
@@ -72,7 +77,7 @@ const uid = Math.random().toString(36).slice(2, 9);
                   <span class="hs-popover-code">{code}</span>
                   <strong class="hs-popover-title">{pin.label}</strong>
                 </div>
-                <slot name={`pin-${idx}`}><p class="hs-popover-detail">{pin.detail}</p></slot>
+                {details[idx] !== undefined ? <Fragment set:html={details[idx]} /> : <p class="hs-popover-detail">{pin.detail}</p>}
               </div>
             </>
           );
