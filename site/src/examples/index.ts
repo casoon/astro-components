@@ -32,6 +32,7 @@ export const groups: ExampleGroup[] = [
       { name: 'DetailLoupe', text: 'A magnifier that follows the pointer, a finger or the arrow keys.' },
       { name: 'HotspotStage', text: 'Numbered pins on an image, each with a popover.' },
       { name: 'ImageCompare', text: 'Two images side by side that zoom and pan together.' },
+      { name: 'CursorLens', text: 'A circular lens that reveals colour or detail under the pointer.' },
     ],
   },
   {
@@ -63,6 +64,13 @@ export const groups: ExampleGroup[] = [
       { name: 'DitherSurface', text: 'A moving field of light in 1-bit dither.' },
       { name: 'FlockingSwarms', text: 'Swarms of particles with an optional pause button.' },
       { name: 'NoiseSurface', text: 'A still texture: paper, film grain or print.' },
+      { name: 'BorderBeam', text: 'A rotating luminous beam along the border of any container.' },
+      { name: 'LiquidGlass', text: 'Layered refractive glass with blur, rim light and pointer sheen.' },
+      { name: 'MeshAurora', text: 'Drifting mesh-gradient canvas with optional pause button.' },
+      { name: 'ShaderWave', text: 'Harmonic silk-ribbon waves that react to the pointer.' },
+      { name: 'AnimatedBeam', text: 'Luminous SVG pulses traveling between connected nodes.' },
+      { name: 'RippleField', text: 'Concentric pulsing radar rings around a center slot.' },
+      { name: 'RetroGrid3D', text: 'Infinite scrolling 3D perspective horizon grid.' },
     ],
   },
   {
@@ -85,6 +93,9 @@ export const groups: ExampleGroup[] = [
       { name: 'StickyStack', text: 'Cards that stack on top of each other while scrolling.' },
       { name: 'HorizontalReel', text: 'A horizontal row of slides with scroll snapping.' },
       { name: 'MarqueeTicker', text: 'A running line of text that can be paused.' },
+      { name: 'ContainerScroll3D', text: 'A 3D perspective frame that tilts flat on scroll.' },
+      { name: 'LampStage', text: 'A volumetric spotlight stage for dark hero headlines.' },
+      { name: 'OrbitShowcase', text: 'Labels revolving smoothly on concentric orbital rings.' },
     ],
   },
   {
@@ -107,6 +118,9 @@ export const groups: ExampleGroup[] = [
     items: [
       { name: 'StaggerText', text: 'Text that appears by word, character or line.' },
       { name: 'TabularMetric', text: 'A key figure that counts up when it comes into view.' },
+      { name: 'KineticScramble', text: 'Decodes text through glyphs on view or hover.' },
+      { name: 'TextMorph', text: 'Fluid SVG gooey morph between rotating words.' },
+      { name: 'RollingDigits', text: 'Odometer-style vertical digit reels for numbers.' },
     ],
   },
   {
@@ -116,6 +130,7 @@ export const groups: ExampleGroup[] = [
     items: [
       { name: 'TableOfContents', text: 'An outline that marks the section being read.' },
       { name: 'ReadingRuler', text: 'A ruler at the window edge that shows reading progress.' },
+      { name: 'DockMagnifier', text: 'A floating navigation rail with smooth proximity magnification.' },
     ],
   },
   {
@@ -125,6 +140,11 @@ export const groups: ExampleGroup[] = [
     items: [
       { name: 'CodeFrame', text: 'Code with file tabs, highlighted lines, diff and copy button.' },
       { name: 'MagneticAction', text: 'A button or link that leans towards the pointer.' },
+      { name: 'SpotlightBento', text: 'A bento grid with shared cursor-tracked border light.' },
+      { name: 'TiltCard', text: '3D tilt card with specular glare and optional foil sheen.' },
+      { name: 'CommandPalette', text: 'Keyboard-first Cmd/Ctrl+K launcher built on native dialog.' },
+      { name: 'TerminalReplay', text: 'Animated CLI session with typing effect and copy button.' },
+      { name: 'CursorTrail', text: 'Smoothly fading accent trail following the pointer.' },
     ],
   },
 ];

@@ -1,0 +1,15 @@
+---
+import { AnimatedBeam } from '@casoon/astro-components';
+---
+<AnimatedBeam
+  nodes={[
+    { id: 'a', label: 'Astro', x: 18, y: 50 },
+    { id: 'b', label: 'Edge', x: 50, y: 26 },
+    { id: 'c', label: 'CDN', x: 82, y: 50 },
+  ]}
+  edges={[
+    { from: 'a', to: 'b', curve: 10 },
+    { from: 'b', to: 'c', curve: 10 },
+    { from: 'a', to: 'c', curve: -22 },
+  ]}
+/>

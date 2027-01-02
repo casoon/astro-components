@@ -1,0 +1,173 @@
+---
+export interface BeamNode {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+}
+
+export interface BeamEdge {
+  from: string;
+  to: string;
+  curve?: number;
+}
+
+export interface Props {
+  /** Positioned nodes in a 0..100 coordinate space */
+  nodes: BeamNode[];
+  /** Connections between node IDs */
+  edges: BeamEdge[];
+  /** Beam pulse cycle duration in seconds (default: 2.8) */
+  duration?: number;
+  /** Beam stroke color (defaults to --casoon-accent) */
+  color?: string;
+  /** Container CSS height (default: "260px") */
+  height?: string;
+  /** Additional CSS class */
+  class?: string;
+}
+
+const {
+  nodes = [],
+  edges = [],
+  duration = 2.8,
+  color,
+  height = '260px',
+  class: className = '',
+} = Astro.props;
+
+const byId = new Map(nodes.map((n) => [n.id, n]));
+const uid = crypto.randomUUID().slice(0, 8);
+const paths = edges
+  .map((edge, idx) => {
+    const a = byId.get(edge.from);
+    const b = byId.get(edge.to);
+    if (!a || !b) return null;
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2 - (edge.curve ?? 16);
+    return {
+      id: `${uid}-edge-${idx}`,
+      d: `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`,
+      delay: (idx * 0.45).toFixed(2),
+    };
+  })
+  .filter((p): p is { id: string; d: string; delay: string } => p !== null);
+
+const styleVars = [
+  `--abeam-height:${height}`,
+  `--abeam-dur:${Math.max(0.8, duration)}s`,
+  color ? `--abeam-color:${color}` : '',
+]
+  .filter(Boolean)
+  .join(';');
+---
+
+<div class:list={['casoon-animated-beam', className]} style={styleVars}>
+  <svg
+    class="casoon-animated-beam__svg"
+    viewBox="0 0 100 100"
+    preserveAspectRatio="none"
+    aria-hidden="true"
+  >
+    <defs>
+      <linearGradient id={`${uid}-grad`} x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="transparent" />
+        <stop offset="50%" stop-color="var(--abeam-color, var(--casoon-accent, #c2410c))" />
+        <stop offset="100%" stop-color="transparent" />
+      </linearGradient>
+    </defs>
+    {
+      paths.map((p) => (
+        <g>
+          <path d={p.d} class="casoon-animated-beam__base" pathLength="100" />
+          <path
+            d={p.d}
+            class="casoon-animated-beam__pulse"
+            stroke={`url(#${uid}-grad)`}
+            pathLength="100"
+            style={`animation-delay:${p.delay}s;`}
+          />
+        </g>
+      ))
+    }
+  </svg>
+  {
+    nodes.map((node) => (
+      <span
+        class="casoon-animated-beam__node"
+        style={`left:${node.x}%;top:${node.y}%;`}
+      >
+        {node.label}
+      </span>
+    ))
+  }
+</div>
+
+<style>
+  .casoon-animated-beam {
+    --abeam-color: var(--casoon-accent, #c2410c);
+    position: relative;
+    width: 100%;
+    height: var(--abeam-height, 260px);
+    border-radius: var(--casoon-radius, 12px);
+    border: 1px solid var(--casoon-border, color-mix(in oklch, CanvasText 12%, transparent));
+    background: var(--casoon-surface, Canvas);
+    overflow: hidden;
+  }
+
+  .casoon-animated-beam__svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .casoon-animated-beam__base {
+    fill: none;
+    stroke: color-mix(in oklch, CanvasText 16%, transparent);
+    stroke-width: 0.45;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .casoon-animated-beam__pulse {
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: 22 100;
+    stroke-dashoffset: 122;
+    animation: casoon-beam-flow var(--abeam-dur, 2.8s) linear infinite;
+  }
+
+  .casoon-animated-beam__node {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    padding: 0.4rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid var(--casoon-border, color-mix(in oklch, CanvasText 18%, transparent));
+    background: var(--casoon-surface, Canvas);
+    font-family: var(--casoon-mono, ui-monospace, monospace);
+    font-size: 0.74rem;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.25);
+  }
+
+  @keyframes casoon-beam-flow {
+    from {
+      stroke-dashoffset: 122;
+    }
+    to {
+      stroke-dashoffset: -22;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .casoon-animated-beam__pulse {
+      animation: none;
+      stroke-dasharray: 100 0;
+      stroke-dashoffset: 0;
+      opacity: 0.45;
+    }
+  }
+</style>

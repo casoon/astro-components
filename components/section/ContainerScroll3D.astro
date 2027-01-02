@@ -1,0 +1,138 @@
+---
+export interface Props {
+  /** Initial 3D X-axis tilt in degrees (default: 22) */
+  initialTilt?: number;
+  /** Initial scale before settling flat (default: 0.92) */
+  initialScale?: number;
+  /** CSS perspective distance in px (default: 1200) */
+  perspective?: number;
+  /** Optional kicker label above heading */
+  kicker?: string;
+  /** Optional heading above the 3D frame */
+  title?: string;
+  /** Additional CSS class on the outer container */
+  class?: string;
+}
+
+const {
+  initialTilt = 22,
+  initialScale = 0.92,
+  perspective = 1200,
+  kicker,
+  title,
+  class: className = '',
+} = Astro.props;
+
+const styleVars = [
+  `--cs3d-tilt:${Math.min(45, Math.max(4, initialTilt))}deg`,
+  `--cs3d-scale:${Math.min(1, Math.max(0.75, initialScale))}`,
+  `--cs3d-persp:${Math.max(400, perspective)}px`,
+].join(';');
+---
+
+<casoon-container-scroll-3d class:list={['casoon-cs3d', className]} style={styleVars}>
+  {
+    (kicker || title) && (
+      <header class="casoon-cs3d__header">
+        {kicker && <p class="casoon-cs3d__kicker">{kicker}</p>}
+        {title && <h2 class="casoon-cs3d__title">{title}</h2>}
+      </header>
+    )
+  }
+  <div class="casoon-cs3d__stage">
+    <div class="casoon-cs3d__frame">
+      <slot />
+    </div>
+  </div>
+</casoon-container-scroll-3d>
+
+<style>
+  casoon-container-scroll-3d {
+    --cs3d-p: 1;
+    display: block;
+    padding: clamp(1.5rem, 4vw, 3.5rem) 0;
+  }
+
+  .casoon-cs3d__header {
+    text-align: center;
+    margin-bottom: clamp(1.25rem, 3vw, 2.5rem);
+  }
+
+  .casoon-cs3d__kicker {
+    margin: 0 0 0.5rem;
+    font-family: var(--casoon-mono, ui-monospace, monospace);
+    font-size: 0.76rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--casoon-accent, #c2410c);
+  }
+
+  .casoon-cs3d__title {
+    margin: 0;
+    font-size: clamp(1.6rem, 3.6vw, 2.8rem);
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+  }
+
+  .casoon-cs3d__stage {
+    perspective: var(--cs3d-persp, 1200px);
+  }
+
+  .casoon-cs3d__frame {
+    border-radius: calc(var(--casoon-radius, 12px) + 4px);
+    border: 1px solid var(--casoon-border, color-mix(in oklch, CanvasText 16%, transparent));
+    background: var(--casoon-surface, Canvas);
+    box-shadow: 0 28px 64px -28px rgba(0, 0, 0, 0.32);
+    overflow: hidden;
+    transform-origin: center top;
+    transform:
+      rotateX(calc((1 - var(--cs3d-p)) * var(--cs3d-tilt, 22deg)))
+      scale(calc(var(--cs3d-scale, 0.92) + var(--cs3d-p) * (1 - var(--cs3d-scale, 0.92))));
+    will-change: transform;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .casoon-cs3d__frame {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  import { watchScroll } from '../../client/scroll';
+
+  class CasoonContainerScroll3D extends HTMLElement {
+    #stop: (() => void) | null = null;
+
+    connectedCallback() {
+      if (this.#stop) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        this.style.setProperty('--cs3d-p', '1');
+        return;
+      }
+
+      const update = () => {
+        const rect = this.getBoundingClientRect();
+        const vh = window.innerHeight || 800;
+        const start = vh * 0.92;
+        const end = vh * 0.25;
+        const raw = (start - rect.top) / Math.max(1, start - end);
+        const clamped = Math.min(1, Math.max(0, raw));
+        const eased = 1 - Math.pow(1 - clamped, 3);
+        this.style.setProperty('--cs3d-p', eased.toFixed(4));
+      };
+
+      update();
+      this.#stop = watchScroll(this, update);
+    }
+
+    disconnectedCallback() {
+      this.#stop?.();
+      this.#stop = null;
+    }
+  }
+
+  if (!customElements.get('casoon-container-scroll-3d')) {
+    customElements.define('casoon-container-scroll-3d', CasoonContainerScroll3D);
+  }
+</script>

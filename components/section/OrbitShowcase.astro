@@ -1,0 +1,164 @@
+---
+export interface OrbitItem {
+  label: string;
+  ring?: 1 | 2;
+}
+
+export interface Props {
+  /** Orbiting badges or labels */
+  items: OrbitItem[];
+  /** Base rotation duration in seconds (default: 24) */
+  duration?: number;
+  /** Container CSS height (default: "300px") */
+  height?: string;
+  /** Pause rotation on hover (default: true) */
+  pauseOnHover?: boolean;
+  /** Additional CSS class */
+  class?: string;
+}
+
+const {
+  items = [],
+  duration = 24,
+  height = '300px',
+  pauseOnHover = true,
+  class: className = '',
+} = Astro.props;
+
+const inner = items.filter((item) => (item.ring ?? 1) === 1);
+const outer = items.filter((item) => item.ring === 2);
+---
+
+<div
+  class:list={['casoon-orbit', pauseOnHover && 'casoon-orbit--pause', className]}
+  style={`--orbit-height:${height};--orbit-dur:${Math.max(8, duration)}s;`}
+>
+  <span class="casoon-orbit__track casoon-orbit__track--inner" aria-hidden="true"></span>
+  {outer.length > 0 && <span class="casoon-orbit__track casoon-orbit__track--outer" aria-hidden="true"></span>}
+
+  <div class="casoon-orbit__center">
+    <slot />
+  </div>
+
+  <div class="casoon-orbit__ring casoon-orbit__ring--inner">
+    {
+      inner.map((item, idx) => {
+        const angle = (360 / Math.max(1, inner.length)) * idx;
+        return (
+          <span class="casoon-orbit__slot" style={`--angle:${angle}deg;--radius:84px;`}>
+            <span class="casoon-orbit__chip">{item.label}</span>
+          </span>
+        );
+      })
+    }
+  </div>
+
+  {
+    outer.length > 0 && (
+      <div class="casoon-orbit__ring casoon-orbit__ring--outer">
+        {outer.map((item, idx) => {
+          const angle = (360 / Math.max(1, outer.length)) * idx;
+          return (
+            <span class="casoon-orbit__slot" style={`--angle:${angle}deg;--radius:132px;`}>
+              <span class="casoon-orbit__chip">{item.label}</span>
+            </span>
+          );
+        })}
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .casoon-orbit {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: var(--orbit-height, 300px);
+    overflow: hidden;
+  }
+
+  .casoon-orbit__track {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    border-radius: 999px;
+    border: 1px dashed var(--casoon-border, color-mix(in oklch, CanvasText 20%, transparent));
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  .casoon-orbit__track--inner {
+    width: 168px;
+    height: 168px;
+  }
+
+  .casoon-orbit__track--outer {
+    width: 264px;
+    height: 264px;
+  }
+
+  .casoon-orbit__center {
+    position: relative;
+    z-index: 3;
+  }
+
+  .casoon-orbit__ring {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    animation: casoon-orbit-spin var(--orbit-dur, 24s) linear infinite;
+  }
+
+  .casoon-orbit__ring--outer {
+    animation-duration: calc(var(--orbit-dur, 24s) * 1.45);
+    animation-direction: reverse;
+  }
+
+  .casoon-orbit__slot {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateX(var(--radius)) rotate(calc(-1 * var(--angle)));
+  }
+
+  .casoon-orbit__chip {
+    display: inline-block;
+    padding: 0.28rem 0.58rem;
+    border-radius: 999px;
+    border: 1px solid var(--casoon-border, color-mix(in oklch, CanvasText 16%, transparent));
+    background: var(--casoon-surface, Canvas);
+    font-family: var(--casoon-mono, ui-monospace, monospace);
+    font-size: 0.72rem;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.25);
+    animation: casoon-orbit-spin var(--orbit-dur, 24s) linear infinite reverse;
+  }
+
+  .casoon-orbit__ring--outer .casoon-orbit__chip {
+    animation-duration: calc(var(--orbit-dur, 24s) * 1.45);
+    animation-direction: normal;
+  }
+
+  .casoon-orbit--pause:hover .casoon-orbit__ring,
+  .casoon-orbit--pause:hover .casoon-orbit__chip {
+    animation-play-state: paused;
+  }
+
+  @keyframes casoon-orbit-spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .casoon-orbit__ring,
+    .casoon-orbit__chip {
+      animation: none;
+    }
+  }
+</style>

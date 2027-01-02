@@ -1,0 +1,192 @@
+---
+export interface Props {
+  /** Maximum 3D rotation angle in degrees (default: 10) */
+  maxTilt?: number;
+  /** CSS perspective distance in px (default: 900) */
+  perspective?: number;
+  /** Subtle scale lift on hover (default: 1.02) */
+  scale?: number;
+  /** Enable sliding specular glare highlight (default: true) */
+  glare?: boolean;
+  /** Enable subtle holographic foil sheen (default: false) */
+  foil?: boolean;
+  /** Border radius override (defaults to --casoon-radius) */
+  radius?: string;
+  /** Additional CSS class on the outer container */
+  class?: string;
+}
+
+const {
+  maxTilt = 10,
+  perspective = 900,
+  scale = 1.02,
+  glare = true,
+  foil = false,
+  radius,
+  class: className = '',
+} = Astro.props;
+
+const styleVars = [
+  `--tilt-perspective:${Math.max(300, perspective)}px`,
+  `--tilt-scale:${Math.min(1.12, Math.max(1, scale))}`,
+  radius ? `--tilt-radius:${radius}` : '',
+]
+  .filter(Boolean)
+  .join(';');
+---
+
+<casoon-tilt-card
+  class:list={['casoon-tilt-card', foil && 'casoon-tilt-card--foil', className]}
+  style={styleVars}
+  data-max-tilt={Math.min(25, Math.max(2, maxTilt))}
+  data-glare={glare ? 'true' : 'false'}
+>
+  <div class="casoon-tilt-card__plane">
+    <div class="casoon-tilt-card__content">
+      <slot />
+    </div>
+    {glare && <span class="casoon-tilt-card__glare" aria-hidden="true"></span>}
+    {foil && <span class="casoon-tilt-card__foil" aria-hidden="true"></span>}
+  </div>
+</casoon-tilt-card>
+
+<style>
+  casoon-tilt-card {
+    --tilt-rx: 0deg;
+    --tilt-ry: 0deg;
+    --tilt-s: 1;
+    --glare-x: 50%;
+    --glare-y: 50%;
+    --glare-o: 0;
+    --tilt-radius: var(--casoon-radius, 14px);
+    display: block;
+    perspective: var(--tilt-perspective, 900px);
+  }
+
+  .casoon-tilt-card__plane {
+    position: relative;
+    border-radius: var(--tilt-radius);
+    overflow: hidden;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--tilt-rx)) rotateY(var(--tilt-ry)) scale(var(--tilt-s));
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  casoon-tilt-card[data-active='true'] .casoon-tilt-card__plane {
+    transition: transform 90ms linear;
+  }
+
+  .casoon-tilt-card__content {
+    position: relative;
+    z-index: 1;
+    border-radius: inherit;
+  }
+
+  .casoon-tilt-card__glare {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    opacity: var(--glare-o);
+    background: radial-gradient(
+      340px circle at var(--glare-x) var(--glare-y),
+      rgba(255, 255, 255, 0.34),
+      rgba(255, 255, 255, 0.08) 32%,
+      transparent 65%
+    );
+    mix-blend-mode: soft-light;
+    transition: opacity 280ms ease;
+  }
+
+  .casoon-tilt-card__foil {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 3;
+    opacity: calc(var(--glare-o) * 0.65);
+    background: linear-gradient(
+      115deg,
+      transparent 20%,
+      rgba(255, 0, 128, 0.22) 38%,
+      rgba(0, 224, 255, 0.24) 52%,
+      rgba(250, 204, 21, 0.2) 66%,
+      transparent 82%
+    );
+    background-size: 200% 200%;
+    background-position: var(--glare-x) var(--glare-y);
+    mix-blend-mode: color-dodge;
+    transition: opacity 280ms ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .casoon-tilt-card__plane {
+      transform: none;
+      transition: none;
+    }
+    .casoon-tilt-card__glare,
+    .casoon-tilt-card__foil {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  class CasoonTiltCard extends HTMLElement {
+    #cleanup: (() => void) | null = null;
+
+    connectedCallback() {
+      if (this.#cleanup) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      const maxTilt = Math.min(25, Math.max(2, Number(this.dataset.maxTilt) || 10));
+      const hoverScale = this.style.getPropertyValue('--tilt-scale').trim() || '1.02';
+
+      const onMove = (event: PointerEvent) => {
+        if (event.pointerType === 'touch') return;
+        const rect = this.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        const px = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+        const py = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
+        const ry = (px - 0.5) * 2 * maxTilt;
+        const rx = (0.5 - py) * 2 * maxTilt;
+
+        this.dataset.active = 'true';
+        this.style.setProperty('--tilt-rx', `${rx.toFixed(2)}deg`);
+        this.style.setProperty('--tilt-ry', `${ry.toFixed(2)}deg`);
+        this.style.setProperty('--tilt-s', hoverScale);
+        this.style.setProperty('--glare-x', `${(px * 100).toFixed(1)}%`);
+        this.style.setProperty('--glare-y', `${(py * 100).toFixed(1)}%`);
+        this.style.setProperty('--glare-o', '1');
+      };
+
+      const onLeave = () => {
+        this.dataset.active = 'false';
+        this.style.setProperty('--tilt-rx', '0deg');
+        this.style.setProperty('--tilt-ry', '0deg');
+        this.style.setProperty('--tilt-s', '1');
+        this.style.setProperty('--glare-o', '0');
+      };
+
+      this.addEventListener('pointermove', onMove, { passive: true });
+      this.addEventListener('pointerleave', onLeave, { passive: true });
+
+      this.#cleanup = () => {
+        this.removeEventListener('pointermove', onMove);
+        this.removeEventListener('pointerleave', onLeave);
+      };
+    }
+
+    disconnectedCallback() {
+      this.#cleanup?.();
+      this.#cleanup = null;
+    }
+  }
+
+  if (!customElements.get('casoon-tilt-card')) {
+    customElements.define('casoon-tilt-card', CasoonTiltCard);
+  }
+</script>

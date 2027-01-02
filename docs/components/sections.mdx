@@ -81,3 +81,45 @@ A line of text that runs without end. It stops on hover, on focus and with its b
 | `pauseLabel` | `string` | `'Pause'` | Label while running. |
 | `playLabel` | `string` | `'Play'` | Label while paused. |
 | `class` | `string` | – | Class on the outer element. |
+
+## ContainerScroll3D
+
+Scroll-linked 3D perspective frame that tilts flat and scales into place as it enters view.
+
+<Example name="ContainerScroll3D" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `initialTilt` | `number` | `22` | Starting X-axis tilt in degrees. |
+| `initialScale` | `number` | `0.92` | Starting scale factor. |
+| `perspective` | `number` | `1200` | CSS perspective distance in pixels. |
+| `kicker` | `string` | – | Small eyebrow label above the title. |
+| `title` | `string` | – | Heading above the frame. |
+| `class` | `string` | – | Class on the outer element. |
+
+## LampStage
+
+Dramatic volumetric conic-gradient spotlight stage for dark hero headlines.
+
+<Example name="LampStage" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `color` | `string` | `--casoon-accent` | Spotlight tint color. |
+| `minHeight` | `string` | `'340px'` | Minimum stage height. |
+| `intensity` | `number` | `0.65` | Cone opacity. |
+| `class` | `string` | – | Class on the outer element. |
+
+## OrbitShowcase
+
+Badges or labels revolving smoothly on concentric orbital rings while staying upright.
+
+<Example name="OrbitShowcase" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `items` | `OrbitItem[]` | required | Items with `label` and optional `ring` (`1` or `2`). |
+| `duration` | `number` | `24` | Base revolution duration in seconds. |
+| `height` | `string` | `'300px'` | CSS height of the stage. |
+| `pauseOnHover` | `boolean` | `true` | Pauses orbits on hover. |
+| `class` | `string` | – | Class on the outer element. |

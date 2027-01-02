@@ -1,0 +1,202 @@
+---
+export interface Props {
+  /** Lens radius in CSS px (default: 110) */
+  radius?: number;
+  /** Subtle visual filter applied to the outer base layer (default: "grayscale(1) contrast(1.06)") */
+  baseFilter?: string;
+  /** Label for the keyboard toggle button (default: "Linse umschalten") */
+  toggleLabel?: string;
+  /** Border radius override (defaults to --casoon-radius) */
+  borderRadius?: string;
+  /** Additional CSS class */
+  class?: string;
+}
+
+const {
+  radius = 110,
+  baseFilter = 'grayscale(1) contrast(1.06)',
+  toggleLabel = 'Linse umschalten',
+  borderRadius,
+  class: className = '',
+} = Astro.props;
+
+const styleVars = [
+  `--lens-r:${Math.max(48, radius)}px`,
+  `--lens-filter:${baseFilter}`,
+  borderRadius ? `--lens-radius:${borderRadius}` : '',
+]
+  .filter(Boolean)
+  .join(';');
+---
+
+<casoon-cursor-lens class:list={['casoon-cursor-lens', className]} style={styleVars}>
+  <div class="casoon-cursor-lens__base">
+    <slot />
+  </div>
+  <div class="casoon-cursor-lens__reveal" aria-hidden="true">
+    <slot name="reveal" />
+  </div>
+  <span class="casoon-cursor-lens__ring" aria-hidden="true"></span>
+  <button type="button" class="casoon-cursor-lens__toggle" aria-pressed="false">
+    {toggleLabel}
+  </button>
+</casoon-cursor-lens>
+
+<style>
+  casoon-cursor-lens {
+    --lens-x: 50%;
+    --lens-y: 50%;
+    --lens-r: 110px;
+    --lens-open: 0;
+    --lens-radius: var(--casoon-radius, 12px);
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: var(--lens-radius);
+    background: var(--casoon-surface, Canvas);
+    cursor: none;
+  }
+
+  .casoon-cursor-lens__base :global(img),
+  .casoon-cursor-lens__reveal :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .casoon-cursor-lens__base {
+    filter: var(--lens-filter, grayscale(1) contrast(1.06));
+  }
+
+  .casoon-cursor-lens__reveal {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    clip-path: circle(calc(var(--lens-r) * var(--lens-open)) at var(--lens-x) var(--lens-y));
+    transition: clip-path 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  casoon-cursor-lens[data-tracking='true'] .casoon-cursor-lens__reveal {
+    transition: clip-path 60ms linear;
+  }
+
+  casoon-cursor-lens[data-locked='true'] .casoon-cursor-lens__reveal {
+    clip-path: circle(150% at 50% 50%);
+  }
+
+  .casoon-cursor-lens__ring {
+    position: absolute;
+    left: var(--lens-x);
+    top: var(--lens-y);
+    width: calc(var(--lens-r) * 2);
+    height: calc(var(--lens-r) * 2);
+    border-radius: 999px;
+    border: 1.5px solid color-mix(in oklch, var(--casoon-accent, #c2410c) 85%, #ffffff);
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.25) inset,
+      0 10px 30px -10px rgba(0, 0, 0, 0.35);
+    transform: translate(-50%, -50%) scale(var(--lens-open));
+    opacity: var(--lens-open);
+    pointer-events: none;
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+  }
+
+  .casoon-cursor-lens__toggle {
+    position: absolute;
+    right: 0.65rem;
+    bottom: 0.65rem;
+    z-index: 4;
+    padding: 0.3rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid var(--casoon-border, rgba(255, 255, 255, 0.25));
+    background: color-mix(in oklch, var(--casoon-surface, #18181b) 82%, transparent);
+    backdrop-filter: blur(8px);
+    color: inherit;
+    font-family: var(--casoon-mono, ui-monospace, monospace);
+    font-size: 0.7rem;
+    cursor: pointer;
+  }
+
+  @media (hover: none), (prefers-reduced-motion: reduce) {
+    casoon-cursor-lens {
+      cursor: auto;
+    }
+    .casoon-cursor-lens__ring {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  class CasoonCursorLens extends HTMLElement {
+    #cleanup: (() => void) | null = null;
+
+    connectedCallback() {
+      if (this.#cleanup) return;
+      const toggle = this.querySelector<HTMLButtonElement>('.casoon-cursor-lens__toggle');
+
+      let locked = false;
+      let targetX = 50;
+      let targetY = 50;
+      let curX = 50;
+      let curY = 50;
+      let raf = 0;
+
+      const tick = () => {
+        curX += (targetX - curX) * 0.22;
+        curY += (targetY - curY) * 0.22;
+        this.style.setProperty('--lens-x', `${curX.toFixed(2)}%`);
+        this.style.setProperty('--lens-y', `${curY.toFixed(2)}%`);
+        if (Math.abs(targetX - curX) > 0.08 || Math.abs(targetY - curY) > 0.08) {
+          raf = requestAnimationFrame(tick);
+        } else {
+          raf = 0;
+        }
+      };
+
+      const onMove = (event: PointerEvent) => {
+        if (locked || event.pointerType === 'touch') return;
+        const rect = this.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        targetX = Math.min(100, Math.max(0, ((event.clientX - rect.left) / rect.width) * 100));
+        targetY = Math.min(100, Math.max(0, ((event.clientY - rect.top) / rect.height) * 100));
+        this.dataset.tracking = 'true';
+        this.style.setProperty('--lens-open', '1');
+        if (!raf) raf = requestAnimationFrame(tick);
+      };
+
+      const onLeave = () => {
+        if (locked) return;
+        this.dataset.tracking = 'false';
+        this.style.setProperty('--lens-open', '0');
+      };
+
+      const onToggle = () => {
+        locked = !locked;
+        this.dataset.locked = locked ? 'true' : 'false';
+        toggle?.setAttribute('aria-pressed', locked ? 'true' : 'false');
+        this.style.setProperty('--lens-open', locked ? '1' : '0');
+      };
+
+      this.addEventListener('pointermove', onMove, { passive: true });
+      this.addEventListener('pointerleave', onLeave, { passive: true });
+      toggle?.addEventListener('click', onToggle);
+
+      this.#cleanup = () => {
+        if (raf) cancelAnimationFrame(raf);
+        this.removeEventListener('pointermove', onMove);
+        this.removeEventListener('pointerleave', onLeave);
+        toggle?.removeEventListener('click', onToggle);
+      };
+    }
+
+    disconnectedCallback() {
+      this.#cleanup?.();
+      this.#cleanup = null;
+    }
+  }
+
+  if (!customElements.get('casoon-cursor-lens')) {
+    customElements.define('casoon-cursor-lens', CasoonCursorLens);
+  }
+</script>

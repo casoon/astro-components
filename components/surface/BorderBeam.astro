@@ -1,0 +1,139 @@
+---
+export interface Props {
+  /** Duration of one full light-beam revolution in seconds (default: 5) */
+  duration?: number;
+  /** Border thickness in CSS px (default: 1.5) */
+  borderWidth?: number;
+  /** Arc length of the luminous beam in degrees (default: 75) */
+  beamSize?: number;
+  /** Primary beam color (defaults to --casoon-accent) */
+  color?: string;
+  /** Secondary trailing color (defaults to a soft mix of --casoon-accent) */
+  colorSecondary?: string;
+  /** Border radius override (defaults to --casoon-radius) */
+  radius?: string;
+  /** Animation delay in seconds (default: 0) */
+  delay?: number;
+  /** Pause animation on hover (default: false) */
+  pauseOnHover?: boolean;
+  /** Additional CSS class on the outer container */
+  class?: string;
+}
+
+const {
+  duration = 5,
+  borderWidth = 1.5,
+  beamSize = 75,
+  color,
+  colorSecondary,
+  radius,
+  delay = 0,
+  pauseOnHover = false,
+  class: className = '',
+} = Astro.props;
+
+const styleVars = [
+  `--beam-duration:${Math.max(0.8, duration)}s`,
+  `--beam-width:${Math.max(1, borderWidth)}px`,
+  `--beam-size:${Math.min(180, Math.max(15, beamSize))}deg`,
+  `--beam-delay:${delay}s`,
+  color ? `--beam-color-a:${color}` : '',
+  colorSecondary ? `--beam-color-b:${colorSecondary}` : '',
+  radius ? `--beam-radius:${radius}` : '',
+]
+  .filter(Boolean)
+  .join(';');
+---
+
+<div
+  class:list={['casoon-border-beam', pauseOnHover && 'casoon-border-beam--pause-hover', className]}
+  style={styleVars}
+>
+  <span class="casoon-border-beam__track" aria-hidden="true"></span>
+  <div class="casoon-border-beam__content">
+    <slot />
+  </div>
+</div>
+
+<style>
+  @property --casoon-beam-angle {
+    syntax: '<angle>';
+    initial-value: 0deg;
+    inherits: false;
+  }
+
+  .casoon-border-beam {
+    --beam-color-a: var(--casoon-accent, #c2410c);
+    --beam-color-b: color-mix(in oklch, var(--beam-color-a) 40%, #f8fafc);
+    --beam-radius: var(--casoon-radius, 12px);
+    position: relative;
+    display: block;
+    border-radius: var(--beam-radius);
+    background: var(--casoon-surface, Canvas);
+    border: 1px solid var(--casoon-border, color-mix(in oklch, CanvasText 14%, transparent));
+  }
+
+  .casoon-border-beam__track {
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: var(--beam-width, 1.5px);
+    pointer-events: none;
+    background: conic-gradient(
+      from var(--casoon-beam-angle, 0deg),
+      transparent 0deg,
+      transparent calc(360deg - var(--beam-size, 75deg)),
+      var(--beam-color-b) calc(360deg - var(--beam-size, 75deg) * 0.55),
+      var(--beam-color-a) 354deg,
+      transparent 360deg
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    animation: casoon-beam-spin var(--beam-duration, 5s) linear var(--beam-delay, 0s) infinite;
+    filter: drop-shadow(0 0 6px color-mix(in oklch, var(--beam-color-a) 45%, transparent));
+  }
+
+  .casoon-border-beam--pause-hover:hover .casoon-border-beam__track {
+    animation-play-state: paused;
+  }
+
+  .casoon-border-beam__content {
+    position: relative;
+    z-index: 1;
+    border-radius: calc(var(--beam-radius) - 1px);
+  }
+
+  @keyframes casoon-beam-spin {
+    from {
+      --casoon-beam-angle: 0deg;
+    }
+    to {
+      --casoon-beam-angle: 360deg;
+    }
+  }
+
+  @supports not (background: paint(something)) {
+    @keyframes casoon-beam-spin {
+      from {
+        --casoon-beam-angle: 0deg;
+      }
+      to {
+        --casoon-beam-angle: 360deg;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .casoon-border-beam__track {
+      animation: none;
+      --casoon-beam-angle: 35deg;
+      filter: none;
+    }
+  }
+</style>

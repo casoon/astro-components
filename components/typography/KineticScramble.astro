@@ -1,0 +1,131 @@
+---
+export interface Props {
+  /** Final readable text to reveal */
+  text: string;
+  /** Glyph alphabet used during scramble frames */
+  chars?: string;
+  /** Total reveal duration in milliseconds (default: 720) */
+  duration?: number;
+  /** Trigger mode: "view" | "hover" | "both" (default: "view") */
+  trigger?: 'view' | 'hover' | 'both';
+  /** Render wrapper tag (default: "span") */
+  as?: 'span' | 'p' | 'h1' | 'h2' | 'h3' | 'h4';
+  /** Additional CSS class */
+  class?: string;
+}
+
+const {
+  text,
+  chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/+-*#',
+  duration = 720,
+  trigger = 'view',
+  as: Tag = 'span',
+  class: className = '',
+} = Astro.props;
+---
+
+<casoon-kinetic-scramble
+  class:list={['casoon-scramble', className]}
+  data-text={text}
+  data-chars={chars}
+  data-duration={Math.max(180, duration)}
+  data-trigger={trigger}
+>
+  <Tag class="casoon-scramble__out" aria-label={text}>{text}</Tag>
+</casoon-kinetic-scramble>
+
+<style>
+  casoon-kinetic-scramble {
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .casoon-scramble__out {
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+  }
+</style>
+
+<script>
+  class CasoonKineticScramble extends HTMLElement {
+    #cleanup: (() => void) | null = null;
+    #raf = 0;
+
+    connectedCallback() {
+      if (this.#cleanup) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      const out = this.querySelector<HTMLElement>('.casoon-scramble__out');
+      const target = this.dataset.text || out?.textContent || '';
+      const chars = this.dataset.chars || 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/+-*#';
+      const duration = Math.max(180, Number(this.dataset.duration) || 720);
+      const trigger = this.dataset.trigger || 'view';
+      if (!out || !target) return;
+
+      const run = () => {
+        if (this.#raf) cancelAnimationFrame(this.#raf);
+        const start = performance.now();
+        const len = target.length;
+
+        const frame = (now: number) => {
+          const progress = Math.min(1, (now - start) / duration);
+          const locked = Math.floor(progress * len);
+          let next = '';
+          for (let i = 0; i < len; i++) {
+            const ch = target[i]!;
+            if (ch === ' ' || ch === '\n' || i < locked) {
+              next += ch;
+            } else {
+              next += chars[Math.floor(Math.random() * chars.length)] ?? ch;
+            }
+          }
+          out.textContent = next;
+          if (progress < 1) {
+            this.#raf = requestAnimationFrame(frame);
+          } else {
+            out.textContent = target;
+            this.#raf = 0;
+          }
+        };
+
+        this.#raf = requestAnimationFrame(frame);
+      };
+
+      let observer: IntersectionObserver | null = null;
+      if (trigger === 'view' || trigger === 'both') {
+        observer = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((e) => e.isIntersecting)) {
+              run();
+              observer?.disconnect();
+            }
+          },
+          { threshold: 0.25 }
+        );
+        observer.observe(this);
+      }
+
+      const onEnter = () => run();
+      if (trigger === 'hover' || trigger === 'both') {
+        this.addEventListener('pointerenter', onEnter);
+      }
+
+      this.#cleanup = () => {
+        if (this.#raf) cancelAnimationFrame(this.#raf);
+        observer?.disconnect();
+        this.removeEventListener('pointerenter', onEnter);
+      };
+    }
+
+    disconnectedCallback() {
+      this.#cleanup?.();
+      this.#cleanup = null;
+    }
+  }
+
+  if (!customElements.get('casoon-kinetic-scramble')) {
+    customElements.define('casoon-kinetic-scramble', CasoonKineticScramble);
+  }
+</script>

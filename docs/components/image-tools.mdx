@@ -104,3 +104,17 @@ Shows two images side by side. Zoom and position apply to both. The keys are the
 | `label` | `string` | `'Bildvergleich'` | Accessible name of the pair. |
 | `labels` | `ZoomLabels` | German | `zoomIn`, `zoomOut` and `reset`. |
 | `class` | `string` | – | Class on the outer element. |
+
+## CursorLens
+
+Pointer-following circular reveal lens between a filtered base layer and a full-color `reveal` slot, with a keyboard toggle button.
+
+<Example name="CursorLens" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `radius` | `number` | `110` | Lens radius in CSS pixels. |
+| `baseFilter` | `string` | `'grayscale(1) contrast(1.06)'` | CSS filter on the base layer. |
+| `toggleLabel` | `string` | `'Linse umschalten'` | Label for the keyboard toggle button. |
+| `borderRadius` | `string` | `--casoon-radius` | Border radius override. |
+| `class` | `string` | – | Class on the outer element. |

@@ -55,6 +55,26 @@ import {
   HalftoneImage,
   AsciiImage,
   NoiseSurface,
+  BorderBeam,
+  LiquidGlass,
+  MeshAurora,
+  ShaderWave,
+  SpotlightBento,
+  TiltCard,
+  CommandPalette,
+  DockMagnifier,
+  KineticScramble,
+  CursorLens,
+  ContainerScroll3D,
+  AnimatedBeam,
+  LampStage,
+  RippleField,
+  OrbitShowcase,
+  TextMorph,
+  RollingDigits,
+  TerminalReplay,
+  RetroGrid3D,
+  CursorTrail,
 } from '@casoon/astro-components';
 ---
 ```
@@ -134,3 +154,25 @@ All CSS and Canvas components adapt automatically to `color-scheme: light dark` 
 - `HorizontalReel` — `thumbnails: { src, label }[] | progress | syncGroup | labels={ { previous, next, carousel, slide, of } }`
 - `TopoContours`, `DitherSurface`, `FlockingSwarms` — `showControls (set it: moving surfaces need a pause button, WCAG 2.2.2) | pauseLabel | playLabel`
 - `MarqueeTicker` — `pauseLabel | playLabel`
+
+### High-end showcase components
+- `BorderBeam` — `duration=5 | borderWidth=1.5 | beamSize=75 | color | colorSecondary | radius | delay=0 | pauseOnHover=false`
+- `LiquidGlass` — `blur=20 | saturation=1.65 | refraction=true | interactive=true | tintOpacity=0.14 | radius`
+- `MeshAurora` — `speed=0.4 | orbs=4 | spread=1 | opacity=0.72 | palette | height="100%" | showControls=false | pauseLabel | playLabel`
+- `ShaderWave` — `lines=18 | speed=0.45 | amplitude=0.28 | accent=true | height="260px" | showControls=false | pauseLabel | playLabel`
+- `SpotlightBento` — `radius=340 | minWidth=240 | gap=14 | color`
+- `TiltCard` — `maxTilt=10 | perspective=900 | scale=1.02 | glare=true | foil=false | radius`
+- `CommandPalette` — `items: CommandItem[] | triggerLabel | placeholder | emptyLabel | dialogLabel | closeLabel | shortcutKey="k"`
+- `DockMagnifier` — `magnification=1.55 | distance=130 | gap=10 | label`
+- `KineticScramble` — `text | chars | duration=720 | trigger="view" | "hover" | "both" | as="span"`
+- `CursorLens` — `radius=110 | baseFilter | toggleLabel | borderRadius | default & reveal slots`
+- `ContainerScroll3D` — `initialTilt=22 | initialScale=0.92 | perspective=1200 | kicker | title`
+- `AnimatedBeam` — `nodes: BeamNode[] | edges: BeamEdge[] | duration=2.8 | color | height="260px"`
+- `LampStage` — `color | minHeight="340px" | intensity=0.65`
+- `RippleField` — `rings=6 | baseSize=92 | spacing=68 | duration=3.6 | height="280px"`
+- `OrbitShowcase` — `items: OrbitItem[] | duration=24 | height="300px" | pauseOnHover=true`
+- `TextMorph` — `words: string[] | interval=2200 | as="span"`
+- `RollingDigits` — `value | prefix | suffix | decimals=0 | locale="de-DE"`
+- `TerminalReplay` — `lines: TerminalLine[] | title="terminal" | prompt="$" | speed=26 | copyLabel | copiedLabel`
+- `RetroGrid3D` — `angle=65 | cellSize=56 | duration=14 | height="260px"`
+- `CursorTrail` — `count=10 | size=10 | color`

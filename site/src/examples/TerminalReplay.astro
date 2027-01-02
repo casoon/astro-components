@@ -1,0 +1,11 @@
+---
+import { TerminalReplay } from '@casoon/astro-components';
+---
+<TerminalReplay
+  title="install"
+  lines={[
+    { kind: 'command', text: 'npm install @casoon/astro-components' },
+    { kind: 'output', text: 'added 0 runtime dependencies' },
+    { kind: 'success', text: 'ready in 140ms' },
+  ]}
+/>

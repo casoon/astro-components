@@ -1,0 +1,149 @@
+---
+export interface Props {
+  /** Maximum magnification scale factor for hovered item (default: 1.55) */
+  magnification?: number;
+  /** Proximity radius in CSS px affecting neighbor items (default: 130) */
+  distance?: number;
+  /** Gap between dock items in CSS px (default: 10) */
+  gap?: number;
+  /** Accessible label for the navigation toolbar */
+  label?: string;
+  /** Additional CSS class on the dock container */
+  class?: string;
+}
+
+const {
+  magnification = 1.55,
+  distance = 130,
+  gap = 10,
+  label = 'Schnellnavigation',
+  class: className = '',
+} = Astro.props;
+---
+
+<casoon-dock-magnifier
+  class:list={['casoon-dock', className]}
+  style={`--dock-gap:${Math.max(4, gap)}px;`}
+  data-magnification={Math.min(2.2, Math.max(1.1, magnification))}
+  data-distance={Math.max(60, distance)}
+>
+  <nav class="casoon-dock__rail" aria-label={label}>
+    <slot />
+  </nav>
+</casoon-dock-magnifier>
+
+<style>
+  casoon-dock-magnifier {
+    display: inline-block;
+  }
+
+  .casoon-dock__rail {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: var(--dock-gap, 10px);
+    padding: 0.6rem 0.75rem;
+    border-radius: calc(var(--casoon-radius, 14px) + 6px);
+    border: 1px solid var(--casoon-border, color-mix(in oklch, CanvasText 14%, transparent));
+    background: color-mix(in oklch, var(--casoon-surface, Canvas) 78%, transparent);
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.24);
+  }
+
+  .casoon-dock__rail > :global(*) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transform-origin: center bottom;
+    transform: scale(var(--dock-scale, 1));
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  casoon-dock-magnifier[data-active='true'] .casoon-dock__rail > :global(*) {
+    transition: transform 70ms linear;
+  }
+
+  .casoon-dock__rail > :global(:focus-visible) {
+    transform: scale(1.22);
+    outline: 2px solid var(--casoon-accent, #c2410c);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .casoon-dock__rail > :global(*) {
+      transform: none !important;
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  class CasoonDockMagnifier extends HTMLElement {
+    #cleanup: (() => void) | null = null;
+
+    connectedCallback() {
+      if (this.#cleanup) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      const rail = this.querySelector<HTMLElement>('.casoon-dock__rail');
+      if (!rail) return;
+
+      const maxScale = Math.min(2.2, Math.max(1.1, Number(this.dataset.magnification) || 1.55));
+      const distance = Math.max(60, Number(this.dataset.distance) || 130);
+      let raf = 0;
+      let pointerX = -9999;
+
+      const update = () => {
+        raf = 0;
+        const children = Array.from(rail.children).filter(
+          (el): el is HTMLElement => el instanceof HTMLElement
+        );
+        for (const item of children) {
+          const rect = item.getBoundingClientRect();
+          const centerX = rect.left + rect.width * 0.5;
+          const dist = Math.abs(pointerX - centerX);
+          const falloff = Math.max(0, 1 - dist / distance);
+          const eased = falloff * falloff * (3 - 2 * falloff);
+          const scale = 1 + (maxScale - 1) * eased;
+          item.style.setProperty('--dock-scale', scale.toFixed(3));
+        }
+      };
+
+      const onMove = (event: PointerEvent) => {
+        if (event.pointerType === 'touch') return;
+        pointerX = event.clientX;
+        this.dataset.active = 'true';
+        if (!raf) raf = requestAnimationFrame(update);
+      };
+
+      const onLeave = () => {
+        this.dataset.active = 'false';
+        const children = Array.from(rail.children).filter(
+          (el): el is HTMLElement => el instanceof HTMLElement
+        );
+        for (const item of children) {
+          item.style.setProperty('--dock-scale', '1');
+        }
+      };
+
+      rail.addEventListener('pointermove', onMove, { passive: true });
+      rail.addEventListener('pointerleave', onLeave, { passive: true });
+
+      this.#cleanup = () => {
+        if (raf) cancelAnimationFrame(raf);
+        rail.removeEventListener('pointermove', onMove);
+        rail.removeEventListener('pointerleave', onLeave);
+      };
+    }
+
+    disconnectedCallback() {
+      this.#cleanup?.();
+      this.#cleanup = null;
+    }
+  }
+
+  if (!customElements.get('casoon-dock-magnifier')) {
+    customElements.define('casoon-dock-magnifier', CasoonDockMagnifier);
+  }
+</script>

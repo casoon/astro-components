@@ -1,0 +1,410 @@
+---
+export interface CommandItem {
+  label: string;
+  href?: string;
+  description?: string;
+  group?: string;
+  shortcut?: string;
+  keywords?: string;
+}
+
+export interface Props {
+  /** Commands displayed inside the palette */
+  items: CommandItem[];
+  /** Label of the trigger button (default: "Suche öffnen") */
+  triggerLabel?: string;
+  /** Input placeholder text (default: "Befehl oder Seite suchen…") */
+  placeholder?: string;
+  /** Message when no item matches the query (default: "Keine Treffer") */
+  emptyLabel?: string;
+  /** Accessible name of the dialog (default: "Befehlspalette") */
+  dialogLabel?: string;
+  /** Close button label (default: "Schließen") */
+  closeLabel?: string;
+  /** Keyboard shortcut letter paired with Cmd/Ctrl (default: "k") */
+  shortcutKey?: string;
+  /** Additional CSS class on the host */
+  class?: string;
+}
+
+const {
+  items = [],
+  triggerLabel = 'Suche öffnen',
+  placeholder = 'Befehl oder Seite suchen…',
+  emptyLabel = 'Keine Treffer',
+  dialogLabel = 'Befehlspalette',
+  closeLabel = 'Schließen',
+  shortcutKey = 'k',
+  class: className = '',
+} = Astro.props;
+
+const displayKey = shortcutKey.toUpperCase();
+---
+
+<casoon-command-palette
+  class:list={['casoon-cmdk', className]}
+  data-shortcut={shortcutKey.toLowerCase()}
+>
+  <button type="button" class="casoon-cmdk__trigger" data-cmdk-open>
+    <span class="casoon-cmdk__trigger-label">{triggerLabel}</span>
+    <kbd class="casoon-cmdk__kbd">⌘{displayKey}</kbd>
+  </button>
+
+  <dialog class="casoon-cmdk__dialog" aria-label={dialogLabel}>
+    <div class="casoon-cmdk__panel">
+      <div class="casoon-cmdk__header">
+        <input
+          type="search"
+          class="casoon-cmdk__input"
+          placeholder={placeholder}
+          autocomplete="off"
+          spellcheck="false"
+          aria-label={placeholder}
+        />
+        <button type="button" class="casoon-cmdk__close" data-cmdk-close aria-label={closeLabel}>
+          <kbd class="casoon-cmdk__kbd">ESC</kbd>
+        </button>
+      </div>
+
+      <p class="casoon-cmdk__sr-only" aria-live="polite" data-cmdk-status></p>
+
+      <ul class="casoon-cmdk__list" role="listbox" aria-label={dialogLabel}>
+        {
+          items.map((item, idx) => (
+            <li
+              class="casoon-cmdk__item"
+              role="option"
+              aria-selected={idx === 0 ? 'true' : 'false'}
+              data-index={idx}
+              data-search={`${item.label} ${item.description ?? ''} ${item.group ?? ''} ${item.keywords ?? ''}`.toLowerCase()}
+            >
+              {item.href ? (
+                <a href={item.href} class="casoon-cmdk__action">
+                  <span class="casoon-cmdk__meta">
+                    <span class="casoon-cmdk__label">{item.label}</span>
+                    {item.description && <span class="casoon-cmdk__desc">{item.description}</span>}
+                  </span>
+                  <span class="casoon-cmdk__aside">
+                    {item.group && <span class="casoon-cmdk__group">{item.group}</span>}
+                    {item.shortcut && <kbd class="casoon-cmdk__kbd">{item.shortcut}</kbd>}
+                  </span>
+                </a>
+              ) : (
+                <button type="button" class="casoon-cmdk__action" data-label={item.label}>
+                  <span class="casoon-cmdk__meta">
+                    <span class="casoon-cmdk__label">{item.label}</span>
+                    {item.description && <span class="casoon-cmdk__desc">{item.description}</span>}
+                  </span>
+                  <span class="casoon-cmdk__aside">
+                    {item.group && <span class="casoon-cmdk__group">{item.group}</span>}
+                    {item.shortcut && <kbd class="casoon-cmdk__kbd">{item.shortcut}</kbd>}
+                  </span>
+                </button>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+
+      <p class="casoon-cmdk__empty" hidden data-cmdk-empty>{emptyLabel}</p>
+    </div>
+  </dialog>
+</casoon-command-palette>
+
+<style>
+  casoon-command-palette {
+    display: inline-block;
+    font-family: inherit;
+  }
+
+  .casoon-cmdk__trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--casoon-radius, 10px);
+    border: 1px solid var(--casoon-border, color-mix(in oklch, CanvasText 16%, transparent));
+    background: var(--casoon-surface, Canvas);
+    color: inherit;
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+
+  .casoon-cmdk__trigger:hover,
+  .casoon-cmdk__trigger:focus-visible {
+    border-color: var(--casoon-accent, #c2410c);
+    outline: none;
+  }
+
+  .casoon-cmdk__kbd {
+    font-family: var(--casoon-mono, ui-monospace, monospace);
+    font-size: 0.72rem;
+    padding: 0.14rem 0.38rem;
+    border-radius: 5px;
+    border: 1px solid var(--casoon-border, color-mix(in oklch, CanvasText 18%, transparent));
+    background: color-mix(in oklch, CanvasText 5%, transparent);
+    line-height: 1.2;
+  }
+
+  .casoon-cmdk__dialog {
+    width: min(92vw, 560px);
+    padding: 0;
+    margin: 12vh auto auto;
+    border: 1px solid var(--casoon-border, color-mix(in oklch, CanvasText 16%, transparent));
+    border-radius: calc(var(--casoon-radius, 12px) + 2px);
+    background: var(--casoon-surface, Canvas);
+    color: CanvasText;
+    box-shadow: 0 24px 64px -16px rgba(0, 0, 0, 0.38);
+    overflow: hidden;
+  }
+
+  .casoon-cmdk__dialog::backdrop {
+    background: rgba(10, 10, 12, 0.42);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .casoon-cmdk__header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--casoon-border, color-mix(in oklch, CanvasText 12%, transparent));
+  }
+
+  .casoon-cmdk__input {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.95rem;
+    outline: none;
+  }
+
+  .casoon-cmdk__close {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .casoon-cmdk__list {
+    list-style: none;
+    margin: 0;
+    padding: 0.45rem;
+    max-height: min(56vh, 360px);
+    overflow-y: auto;
+  }
+
+  .casoon-cmdk__item[hidden] {
+    display: none;
+  }
+
+  .casoon-cmdk__action {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 0.75rem;
+    border: 0;
+    border-radius: calc(var(--casoon-radius, 10px) - 2px);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .casoon-cmdk__item[aria-selected='true'] .casoon-cmdk__action,
+  .casoon-cmdk__action:hover {
+    background: color-mix(in oklch, var(--casoon-accent, #c2410c) 12%, transparent);
+  }
+
+  .casoon-cmdk__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  .casoon-cmdk__label {
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
+  .casoon-cmdk__desc {
+    font-size: 0.78rem;
+    opacity: 0.7;
+  }
+
+  .casoon-cmdk__aside {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-shrink: 0;
+  }
+
+  .casoon-cmdk__group {
+    font-family: var(--casoon-mono, ui-monospace, monospace);
+    font-size: 0.7rem;
+    opacity: 0.65;
+  }
+
+  .casoon-cmdk__empty {
+    margin: 0;
+    padding: 2rem 1rem;
+    text-align: center;
+    font-size: 0.875rem;
+    opacity: 0.65;
+  }
+
+  .casoon-cmdk__sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>
+
+<script>
+  class CasoonCommandPalette extends HTMLElement {
+    #cleanup: (() => void) | null = null;
+
+    connectedCallback() {
+      if (this.#cleanup) return;
+
+      const dialog = this.querySelector('dialog');
+      const input = this.querySelector<HTMLInputElement>('.casoon-cmdk__input');
+      const openBtn = this.querySelector<HTMLButtonElement>('[data-cmdk-open]');
+      const closeBtn = this.querySelector<HTMLButtonElement>('[data-cmdk-close]');
+      const empty = this.querySelector<HTMLElement>('[data-cmdk-empty]');
+      const status = this.querySelector<HTMLElement>('[data-cmdk-status]');
+      const items = Array.from(this.querySelectorAll<HTMLLIElement>('.casoon-cmdk__item'));
+      const shortcut = (this.dataset.shortcut || 'k').toLowerCase();
+
+      if (!dialog || !input) return;
+
+      let activeIndex = 0;
+
+      const getVisible = () => items.filter((item) => !item.hidden);
+
+      const syncSelection = () => {
+        const visible = getVisible();
+        visible.forEach((item, idx) => {
+          item.setAttribute('aria-selected', idx === activeIndex ? 'true' : 'false');
+        });
+        visible[activeIndex]?.scrollIntoView({ block: 'nearest' });
+      };
+
+      const filter = () => {
+        const query = input.value.trim().toLowerCase();
+        let shown = 0;
+        for (const item of items) {
+          const hay = item.dataset.search || '';
+          const match = !query || hay.includes(query);
+          item.hidden = !match;
+          if (match) shown++;
+        }
+        activeIndex = 0;
+        syncSelection();
+        if (empty) empty.hidden = shown > 0;
+        if (status) status.textContent = `${shown}`;
+      };
+
+      const open = () => {
+        if (!dialog.open) {
+          dialog.showModal();
+          input.value = '';
+          filter();
+          input.focus();
+        }
+      };
+
+      const close = () => {
+        if (dialog.open) dialog.close();
+      };
+
+      const onGlobalKey = (event: KeyboardEvent) => {
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === shortcut) {
+          event.preventDefault();
+          if (dialog.open) close();
+          else open();
+        }
+      };
+
+      const onInputKey = (event: KeyboardEvent) => {
+        const visible = getVisible();
+        if (!visible.length) return;
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          activeIndex = (activeIndex + 1) % visible.length;
+          syncSelection();
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          activeIndex = (activeIndex - 1 + visible.length) % visible.length;
+          syncSelection();
+        } else if (event.key === 'Enter') {
+          const action = visible[activeIndex]?.querySelector<HTMLElement>('.casoon-cmdk__action');
+          if (action) {
+            event.preventDefault();
+            action.click();
+          }
+        }
+      };
+
+      const onDialogClick = (event: MouseEvent) => {
+        if (event.target === dialog) close();
+      };
+
+      const onListClick = (event: Event) => {
+        const target = event.target as HTMLElement | null;
+        const action = target?.closest<HTMLElement>('.casoon-cmdk__action');
+        if (!action) return;
+        if (action.tagName === 'BUTTON') {
+          this.dispatchEvent(
+            new CustomEvent('casoon-command-select', {
+              bubbles: true,
+              detail: { label: action.dataset.label || '' },
+            })
+          );
+        }
+        close();
+      };
+
+      openBtn?.addEventListener('click', open);
+      closeBtn?.addEventListener('click', close);
+      input.addEventListener('input', filter);
+      input.addEventListener('keydown', onInputKey);
+      dialog.addEventListener('click', onDialogClick);
+      this.querySelector('.casoon-cmdk__list')?.addEventListener('click', onListClick);
+      window.addEventListener('keydown', onGlobalKey);
+
+      this.#cleanup = () => {
+        openBtn?.removeEventListener('click', open);
+        closeBtn?.removeEventListener('click', close);
+        input.removeEventListener('input', filter);
+        input.removeEventListener('keydown', onInputKey);
+        dialog.removeEventListener('click', onDialogClick);
+        this.querySelector('.casoon-cmdk__list')?.removeEventListener('click', onListClick);
+        window.removeEventListener('keydown', onGlobalKey);
+      };
+    }
+
+    disconnectedCallback() {
+      this.#cleanup?.();
+      this.#cleanup = null;
+    }
+  }
+
+  if (!customElements.get('casoon-command-palette')) {
+    customElements.define('casoon-command-palette', CasoonCommandPalette);
+  }
+</script>

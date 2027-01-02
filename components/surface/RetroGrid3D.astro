@@ -1,0 +1,101 @@
+---
+export interface Props {
+  /** Perspective angle in degrees (default: 65) */
+  angle?: number;
+  /** Grid cell size in CSS px (default: 56) */
+  cellSize?: number;
+  /** Scroll animation duration in seconds (default: 14) */
+  duration?: number;
+  /** Container CSS height (default: "260px") */
+  height?: string;
+  /** Additional CSS class */
+  class?: string;
+}
+
+const {
+  angle = 65,
+  cellSize = 56,
+  duration = 14,
+  height = '260px',
+  class: className = '',
+} = Astro.props;
+---
+
+<div
+  class:list={['casoon-retro-grid', className]}
+  style={`--rg-angle:${angle}deg;--rg-cell:${Math.max(24, cellSize)}px;--rg-dur:${Math.max(4, duration)}s;--rg-height:${height};`}
+>
+  <div class="casoon-retro-grid__plane" aria-hidden="true"></div>
+  <div class="casoon-retro-grid__fade" aria-hidden="true"></div>
+  <div class="casoon-retro-grid__content">
+    <slot />
+  </div>
+</div>
+
+<style>
+  .casoon-retro-grid {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: var(--rg-height, 260px);
+    overflow: hidden;
+    border-radius: var(--casoon-radius, 12px);
+    border: 1px solid var(--casoon-border, color-mix(in oklch, CanvasText 12%, transparent));
+    background: var(--casoon-surface, Canvas);
+    perspective: 420px;
+  }
+
+  .casoon-retro-grid__plane {
+    position: absolute;
+    inset: -60% -40% 0 -40%;
+    transform-origin: center top;
+    transform: rotateX(var(--rg-angle, 65deg));
+    background-image:
+      linear-gradient(
+        to right,
+        color-mix(in oklch, var(--casoon-accent, #c2410c) 24%, CanvasText 18%) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in oklch, var(--casoon-accent, #c2410c) 24%, CanvasText 18%) 1px,
+        transparent 1px
+      );
+    background-size: var(--rg-cell, 56px) var(--rg-cell, 56px);
+    animation: casoon-retro-scroll var(--rg-dur, 14s) linear infinite;
+    pointer-events: none;
+  }
+
+  .casoon-retro-grid__fade {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      var(--casoon-surface, Canvas) 0%,
+      transparent 48%,
+      color-mix(in oklch, var(--casoon-surface, Canvas) 88%, transparent) 100%
+    );
+  }
+
+  .casoon-retro-grid__content {
+    position: relative;
+    z-index: 2;
+  }
+
+  @keyframes casoon-retro-scroll {
+    from {
+      background-position: 0 0;
+    }
+    to {
+      background-position: 0 var(--rg-cell, 56px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .casoon-retro-grid__plane {
+      animation: none;
+    }
+  }
+</style>

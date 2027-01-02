@@ -255,6 +255,132 @@ const groups = [
       },
     ],
   },
+  {
+    id: 'showcase',
+    category: '08 / High-End Showcase',
+    items: [
+      {
+        name: 'BorderBeam',
+        summary: 'Rotierender Lichtstrahl entlang einer 1px-Kontur mit @property --casoon-beam-angle und CSS Mask-Composite.',
+        props: 'duration={5} | borderWidth={1.5} | beamSize={75} | color | colorSecondary | radius | delay={0} | pauseOnHover={false}',
+        snippet: `<BorderBeam duration={4.5}>\n  <div style="padding: 1.5rem">Premium Card</div>\n</BorderBeam>`,
+      },
+      {
+        name: 'LiquidGlass',
+        summary: 'Mehrschichtige optische Glasoberfläche mit Backdrop-Blur, subtiler SVG-Refraktion und Pointer-Glanz.',
+        props: 'blur={20} | saturation={1.65} | refraction={true} | interactive={true} | tintOpacity={0.14} | radius',
+        snippet: `<LiquidGlass>\n  <div style="padding: 1.5rem">Liquid Glass</div>\n</LiquidGlass>`,
+      },
+      {
+        name: 'MeshAurora',
+        summary: 'Organisches Fluid-Mesh-Gradient-Canvas mit weicher Farbdiffusion und WCAG-Pause-Steuerung.',
+        props: 'speed={0.4} | orbs={4} | spread={1} | opacity={0.72} | palette | height="100%" | showControls={false} | pauseLabel | playLabel',
+        snippet: `<MeshAurora height="320px" showControls={true} />`,
+      },
+      {
+        name: 'ShaderWave',
+        summary: 'Harmonische Seidenwellen-Bänder auf Retina-Canvas mit Pointer-Reaktion und Theme-Anpassung.',
+        props: 'lines={18} | speed={0.45} | amplitude={0.28} | accent={true} | height="260px" | showControls={false} | pauseLabel | playLabel',
+        snippet: `<ShaderWave lines={20} height="260px" showControls={true} />`,
+      },
+      {
+        name: 'SpotlightBento',
+        summary: 'Cursor-verfolgtes Bento-Raster mit leuchtenden 1px-Kanten und weichem Flächen-Glow.',
+        props: 'radius={340} | minWidth={240} | gap={14} | color',
+        snippet: `<SpotlightBento>\n  <div>A</div>\n  <div>B</div>\n</SpotlightBento>`,
+      },
+      {
+        name: 'TiltCard',
+        summary: '3D-Perspektivkarte mit gedämpftem Tilt, Specular-Glare und optionalem Hologramm-Foil-Effekt.',
+        props: 'maxTilt={10} | perspective={900} | scale={1.02} | glare={true} | foil={false} | radius',
+        snippet: `<TiltCard foil={true}>\n  <div style="padding: 1.5rem">3D Card</div>\n</TiltCard>`,
+      },
+      {
+        name: 'CommandPalette',
+        summary: 'Tastaturgesteuerte Befehlspalette (⌘K / Ctrl+K) auf Basis von nativem <dialog> mit Live-Filterung.',
+        props: 'items: CommandItem[] | triggerLabel | placeholder | emptyLabel | dialogLabel | closeLabel | shortcutKey="k"',
+        snippet: `<CommandPalette items={[{ label: 'Startseite', href: '/' }]} />`,
+      },
+      {
+        name: 'DockMagnifier',
+        summary: 'Schwebende macOS-Dock-Leiste mit weicher Proximity-Vergrößerung und Tastaturfokus.',
+        props: 'magnification={1.55} | distance={130} | gap={10} | label',
+        snippet: `<DockMagnifier>\n  <a href="#top">↑</a>\n  <a href="#docs">Docs</a>\n</DockMagnifier>`,
+      },
+      {
+        name: 'KineticScramble',
+        summary: 'Glyph-Decode-Textenthüllung beim Eintritt in den Viewport oder bei Hover — barrierefrei per aria-label.',
+        props: 'text | chars | duration={720} | trigger="view" | "hover" | "both" | as="span"',
+        snippet: `<KineticScramble as="h2" text="DESIGN ENGINEERING" trigger="both" />`,
+      },
+      {
+        name: 'CursorLens',
+        summary: 'Pointer-geführte Reveal-Linse zwischen monochromer Basis- und farbiger Detail-Ebene mit Tastatur-Toggle.',
+        props: 'radius={110} | baseFilter | toggleLabel | borderRadius | default & reveal slots',
+        snippet: `<CursorLens>\n  <img src="/a.jpg" alt="Original" />\n  <img slot="reveal" src="/a.jpg" alt="" />\n</CursorLens>`,
+      },
+      {
+        name: 'ContainerScroll3D',
+        summary: 'Scroll-gekoppelter 3D-Perspektiv-Rahmen, der sich beim Scrollen weich flach in den Fokus legt.',
+        props: 'initialTilt={22} | initialScale={0.92} | perspective={1200} | kicker | title',
+        snippet: `<ContainerScroll3D kicker="Preview" title="In Bewegung">\n  <img src="/app.jpg" alt="App" />\n</ContainerScroll3D>`,
+      },
+      {
+        name: 'AnimatedBeam',
+        summary: 'Leuchtende SVG-Lichtimpulse auf geschwungenen Bézier-Pfaden zwischen Knotenpunkten.',
+        props: 'nodes: BeamNode[] | edges: BeamEdge[] | duration={2.8} | color | height="260px"',
+        snippet: `<AnimatedBeam nodes={nodes} edges={edges} />`,
+      },
+      {
+        name: 'LampStage',
+        summary: 'Volumetrischer Conic-Gradient-Lichtkegel für starke dunkle Hero- und Launch-Bühnen.',
+        props: 'color | minHeight="340px" | intensity={0.65}',
+        snippet: `<LampStage>\n  <h2>Launch Stage</h2>\n</LampStage>`,
+      },
+      {
+        name: 'RippleField',
+        summary: 'Konzentrische, pulsierende Radar-/Sonar-Ringe mit sanftem Rand-Fade.',
+        props: 'rings={6} | baseSize={92} | spacing={68} | duration={3.6} | height="280px"',
+        snippet: `<RippleField>\n  <span>LIVE</span>\n</RippleField>`,
+      },
+      {
+        name: 'OrbitShowcase',
+        summary: 'Aufrechte Badges und Labels auf gegenläufigen Umlaufbahnen mit Hover-Pause.',
+        props: 'items: OrbitItem[] | duration={24} | height="300px" | pauseOnHover={true}',
+        snippet: `<OrbitShowcase items={[{ label: 'Astro' }, { label: 'CSS', ring: 2 }]} />`,
+      },
+      {
+        name: 'TextMorph',
+        summary: 'Flüssiger SVG-Gooey-Morph-Übergang zwischen mehreren Schlagwörtern.',
+        props: 'words: string[] | interval={2200} | as="span"',
+        snippet: `<TextMorph words={['Design', 'Motion', 'Craft']} as="h2" />`,
+      },
+      {
+        name: 'RollingDigits',
+        summary: 'Odometer-Ziffernwalzen, bei denen jede Stelle einzeln vertikal einrastet.',
+        props: 'value | prefix | suffix | decimals={0} | locale="de-DE"',
+        snippet: `<RollingDigits value={12480} prefix="€ " />`,
+      },
+      {
+        name: 'TerminalReplay',
+        summary: 'Animierte CLI-Session mit Tipp-Effekt, Log-Ausgaben und Copy-Button.',
+        props: 'lines: TerminalLine[] | title="terminal" | prompt="$" | speed={26} | copyLabel | copiedLabel',
+        snippet: `<TerminalReplay lines={[{ kind: 'command', text: 'npm i @casoon/astro-components' }]} />`,
+      },
+      {
+        name: 'RetroGrid3D',
+        summary: 'Unendlich in die Tiefe scrollendes 3D-Perspektiv-Raster mit weicher Horizont-Vignette.',
+        props: 'angle={65} | cellSize={56} | duration={14} | height="260px"',
+        snippet: `<RetroGrid3D>\n  <h3>Horizon</h3>\n</RetroGrid3D>`,
+      },
+      {
+        name: 'CursorTrail',
+        summary: 'Sanft abklingende Akzent-Partikelspur entlang der Mausbewegung (pointer: fine).',
+        props: 'count={10} | size={10} | color',
+        snippet: `<CursorTrail>\n  <div style="height: 220px;">Bewege den Zeiger</div>\n</CursorTrail>`,
+      },
+    ],
+  },
 ];
 
 const tocHeadings = [

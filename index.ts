@@ -44,6 +44,28 @@ export { default as HalftoneImage } from './components/media/HalftoneImage.astro
 export { default as AsciiImage } from './components/media/AsciiImage.astro';
 export { default as NoiseSurface } from './components/surface/NoiseSurface.astro';
 
+// High-end showcase components
+export { default as BorderBeam } from './components/surface/BorderBeam.astro';
+export { default as LiquidGlass } from './components/surface/LiquidGlass.astro';
+export { default as MeshAurora } from './components/surface/MeshAurora.astro';
+export { default as ShaderWave } from './components/surface/ShaderWave.astro';
+export { default as SpotlightBento } from './components/interaction/SpotlightBento.astro';
+export { default as TiltCard } from './components/interaction/TiltCard.astro';
+export { default as CommandPalette } from './components/interaction/CommandPalette.astro';
+export { default as DockMagnifier } from './components/navigation/DockMagnifier.astro';
+export { default as KineticScramble } from './components/typography/KineticScramble.astro';
+export { default as CursorLens } from './components/media/CursorLens.astro';
+export { default as ContainerScroll3D } from './components/section/ContainerScroll3D.astro';
+export { default as AnimatedBeam } from './components/surface/AnimatedBeam.astro';
+export { default as LampStage } from './components/section/LampStage.astro';
+export { default as RippleField } from './components/surface/RippleField.astro';
+export { default as OrbitShowcase } from './components/section/OrbitShowcase.astro';
+export { default as TextMorph } from './components/typography/TextMorph.astro';
+export { default as RollingDigits } from './components/typography/RollingDigits.astro';
+export { default as TerminalReplay } from './components/editorial/TerminalReplay.astro';
+export { default as RetroGrid3D } from './components/surface/RetroGrid3D.astro';
+export { default as CursorTrail } from './components/interaction/CursorTrail.astro';
+
 // Backwards-compatible v0.3 aliases
 export { default as CanvasGrid } from './components/grid/CanvasGrid.astro';
 export { default as BeforeAfterSlider } from './components/image/BeforeAfterSlider.astro';

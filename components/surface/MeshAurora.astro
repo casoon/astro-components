@@ -1,0 +1,176 @@
+---
+import MotionToggle from './MotionToggle.astro';
+
+export interface Props {
+  /** Animation speed multiplier (default: 0.4) */
+  speed?: number;
+  /** Number of drifting color orbs (default: 4) */
+  orbs?: number;
+  /** Softness/spread multiplier (default: 1) */
+  spread?: number;
+  /** Overall opacity of the aurora field (default: 0.72) */
+  opacity?: number;
+  /** Optional array of CSS colors (defaults to accent + harmonious editorial tones) */
+  palette?: string[];
+  /** Container CSS height (default: "100%") */
+  height?: string;
+  /** Show a Pause/Play button (WCAG 2.2.2) */
+  showControls?: boolean;
+  pauseLabel?: string;
+  playLabel?: string;
+  class?: string;
+}
+
+const {
+  speed = 0.4,
+  orbs = 4,
+  spread = 1,
+  opacity = 0.72,
+  palette = [],
+  height = '100%',
+  showControls = false,
+  pauseLabel = 'Pause',
+  playLabel = 'Play',
+  class: className = '',
+} = Astro.props;
+---
+
+<casoon-mesh-aurora
+  class:list={['casoon-mesh-aurora', className]}
+  style={`--aurora-height:${height};--aurora-opacity:${Math.min(1, Math.max(0.05, opacity))};`}
+  data-speed={speed}
+  data-orbs={Math.min(7, Math.max(2, Math.round(orbs)))}
+  data-spread={spread}
+  data-palette={palette.length ? JSON.stringify(palette) : undefined}
+>
+  <canvas aria-hidden="true"></canvas>
+  <div class="casoon-mesh-aurora__grain" aria-hidden="true"></div>
+  {showControls && <MotionToggle pauseLabel={pauseLabel} playLabel={playLabel} />}
+</casoon-mesh-aurora>
+
+<style>
+  .casoon-mesh-aurora {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: var(--aurora-height, 100%);
+    min-height: 160px;
+    overflow: hidden;
+    background: var(--casoon-surface, Canvas);
+    pointer-events: none;
+  }
+
+  .casoon-mesh-aurora canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: var(--aurora-opacity, 0.72);
+    filter: blur(28px) saturate(1.25);
+    transform: scale(1.12);
+  }
+
+  .casoon-mesh-aurora__grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.045;
+    background-image: radial-gradient(currentColor 0.5px, transparent 0.5px);
+    background-size: 3px 3px;
+  }
+</style>
+
+<script>
+  import {
+    bindMotionToggle,
+    mountManagedCanvas,
+    resolveColorToRgb,
+    type ManagedCanvasController,
+  } from '../../client/canvas';
+
+  class CasoonMeshAurora extends HTMLElement {
+    #controller: ManagedCanvasController | null = null;
+    #unbindToggle: (() => void) | null = null;
+
+    connectedCallback() {
+      if (this.#controller) return;
+      const canvas = this.querySelector('canvas');
+      if (!canvas) return;
+
+      const speed = Math.max(0, Number(this.dataset.speed) || 0.4);
+      const orbCount = Math.min(7, Math.max(2, Number(this.dataset.orbs) || 4));
+      const spread = Math.max(0.4, Number(this.dataset.spread) || 1);
+      let customPalette: string[] = [];
+      try {
+        if (this.dataset.palette) customPalette = JSON.parse(this.dataset.palette);
+      } catch {
+        customPalette = [];
+      }
+
+      let colors: Array<[number, number, number]> = [];
+      const syncColors = () => {
+        const computed = getComputedStyle(this);
+        const accent = computed.getPropertyValue('--casoon-accent').trim() || '#c2410c';
+        const raw =
+          customPalette.length >= 2
+            ? customPalette
+            : [accent, '#6366f1', '#0ea5e9', '#f43f5e', '#14b8a6', '#a855f7', '#f59e0b'];
+        colors = raw.map((token) => resolveColorToRgb(this, token, [99, 102, 241]));
+      };
+
+      syncColors();
+
+      const seeds = Array.from({ length: orbCount }, (_, i) => ({
+        phaseX: i * 1.9 + 0.4,
+        phaseY: i * 2.3 + 1.1,
+        freqX: 0.34 + (i % 3) * 0.12,
+        freqY: 0.28 + ((i + 1) % 3) * 0.11,
+        radiusFactor: (0.42 + (i % 3) * 0.12) * spread,
+      }));
+
+      this.#controller = mountManagedCanvas(this, canvas, {
+        maxDpr: 0.65,
+        fps: 30,
+        trackPointer: true,
+        onThemeChange: syncColors,
+        onFrame: ({ ctx, width, height, time, pointer }) => {
+          ctx.clearRect(0, 0, width, height);
+          const t = time * 0.0007 * speed;
+          const minDim = Math.min(width, height);
+          const maxDim = Math.max(width, height);
+
+          ctx.globalCompositeOperation = 'source-over';
+          seeds.forEach((seed, i) => {
+            const [r, g, b] = colors[i % colors.length] ?? [99, 102, 241];
+            let cx = (0.5 + 0.38 * Math.sin(t * seed.freqX + seed.phaseX)) * width;
+            let cy = (0.5 + 0.36 * Math.cos(t * seed.freqY + seed.phaseY)) * height;
+
+            if (pointer.active && i === 0) {
+              cx += (pointer.x - cx) * 0.35;
+              cy += (pointer.y - cy) * 0.35;
+            }
+
+            const radius = Math.max(minDim * seed.radiusFactor, maxDim * 0.28 * spread);
+            const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+            grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.85)`);
+            grad.addColorStop(0.45, `rgba(${r}, ${g}, ${b}, 0.36)`);
+            grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, width, height);
+          });
+        },
+      });
+      this.#unbindToggle = bindMotionToggle(this, this.#controller);
+    }
+
+    disconnectedCallback() {
+      this.#unbindToggle?.();
+      this.#controller?.destroy();
+      this.#controller = null;
+    }
+  }
+
+  if (!customElements.get('casoon-mesh-aurora')) {
+    customElements.define('casoon-mesh-aurora', CasoonMeshAurora);
+  }
+</script>

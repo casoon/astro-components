@@ -99,3 +99,118 @@ A still texture behind its slot, made with an SVG filter. It needs no script.
 | `seed` | `number` | `4` | Another number gives another pattern. |
 | `height` | `string` | `'100%'` | CSS height of the surface. |
 | `class` | `string` | – | Class on the outer element. |
+
+## BorderBeam
+
+A rotating luminous edge beam around its slot, built with `@property` and CSS mask compositing. Respects `prefers-reduced-motion`.
+
+<Example name="BorderBeam" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `duration` | `number` | `5` | Seconds per full revolution. |
+| `borderWidth` | `number` | `1.5` | Beam border thickness in CSS pixels. |
+| `beamSize` | `number` | `75` | Arc length of the beam in degrees. |
+| `color` | `string` | `--casoon-accent` | Primary beam color. |
+| `colorSecondary` | `string` | derived | Secondary trailing color. |
+| `radius` | `string` | `--casoon-radius` | Border radius override. |
+| `delay` | `number` | `0` | Animation delay in seconds. |
+| `pauseOnHover` | `boolean` | `false` | Pauses the beam on hover. |
+| `class` | `string` | – | Class on the outer element. |
+
+## LiquidGlass
+
+Layered refractive glass surface with backdrop blur, specular rim light, optional SVG displacement refraction and pointer-reactive sheen.
+
+<Example name="LiquidGlass" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `blur` | `number` | `20` | Backdrop blur radius in CSS pixels. |
+| `saturation` | `number` | `1.65` | Backdrop saturation boost. |
+| `refraction` | `boolean` | `true` | Enables subtle SVG edge displacement. |
+| `interactive` | `boolean` | `true` | Enables pointer-reactive sheen. |
+| `tintOpacity` | `number` | `0.14` | Glass tint opacity. |
+| `radius` | `string` | `--casoon-radius` | Border radius override. |
+| `class` | `string` | – | Class on the outer element. |
+
+## MeshAurora
+
+Smooth drifting mesh-gradient canvas with gentle pointer attraction and optional pause button (WCAG 2.2.2).
+
+<Example name="MeshAurora" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `speed` | `number` | `0.4` | Animation speed multiplier. |
+| `orbs` | `number` | `4` | Number of drifting color orbs. |
+| `spread` | `number` | `1` | Softness multiplier. |
+| `opacity` | `number` | `0.72` | Overall opacity. |
+| `palette` | `string[]` | accent tones | Custom CSS color list. |
+| `height` | `string` | `'100%'` | CSS height of the surface. |
+| `showControls` | `boolean` | `false` | Shows a pause button. |
+| `pauseLabel` | `string` | `'Pause'` | Label while running. |
+| `playLabel` | `string` | `'Play'` | Label while paused. |
+| `class` | `string` | – | Class on the outer element. |
+
+## ShaderWave
+
+Layered harmonic silk-ribbon waves drawn on a Retina 2D canvas with smooth pointer response.
+
+<Example name="ShaderWave" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `lines` | `number` | `18` | Number of layered ribbons. |
+| `speed` | `number` | `0.45` | Oscillation speed. |
+| `amplitude` | `number` | `0.28` | Relative wave amplitude. |
+| `accent` | `boolean` | `true` | Blends wave crests toward `--casoon-accent`. |
+| `height` | `string` | `'260px'` | CSS height of the surface. |
+| `showControls` | `boolean` | `false` | Shows a pause button. |
+| `pauseLabel` | `string` | `'Pause'` | Label while running. |
+| `playLabel` | `string` | `'Play'` | Label while paused. |
+| `class` | `string` | – | Class on the outer element. |
+
+## AnimatedBeam
+
+Luminous SVG pulses traveling along curved Bézier paths between positioned nodes.
+
+<Example name="AnimatedBeam" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `nodes` | `BeamNode[]` | required | Positioned nodes (`id`, `label`, `x`, `y`). |
+| `edges` | `BeamEdge[]` | required | Connections (`from`, `to`, optional `curve`). |
+| `duration` | `number` | `2.8` | Pulse duration in seconds. |
+| `color` | `string` | `--casoon-accent` | Beam stroke color. |
+| `height` | `string` | `'260px'` | CSS height of the canvas. |
+| `class` | `string` | – | Class on the outer element. |
+
+## RippleField
+
+Concentric pulsing radar/sonar rings with a soft radial fade mask around a centered slot.
+
+<Example name="RippleField" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `rings` | `number` | `6` | Number of concentric rings. |
+| `baseSize` | `number` | `92` | Innermost ring diameter in pixels. |
+| `spacing` | `number` | `68` | Ring spacing in pixels. |
+| `duration` | `number` | `3.6` | Pulse duration in seconds. |
+| `height` | `string` | `'280px'` | CSS height of the surface. |
+| `class` | `string` | – | Class on the outer element. |
+
+## RetroGrid3D
+
+Infinite scrolling 3D perspective horizon grid built with pure CSS.
+
+<Example name="RetroGrid3D" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `angle` | `number` | `65` | Perspective tilt angle in degrees. |
+| `cellSize` | `number` | `56` | Grid cell size in pixels. |
+| `duration` | `number` | `14` | Loop duration in seconds. |
+| `height` | `string` | `'260px'` | CSS height of the surface. |
+| `class` | `string` | – | Class on the outer element. |

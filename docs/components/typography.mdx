@@ -42,3 +42,46 @@ A key figure. The final value is in the HTML; the count-up runs once when the fi
 | `series` | `number[]` | – | Adds a `Sparkline`. |
 | `seriesLabel` | `string` | – | Text alternative of the line. |
 | `class` | `string` | – | Class on the outer element. |
+
+## KineticScramble
+
+Editorial glyph-decode text reveal on viewport entry or hover, keeping the real text accessible for screen readers.
+
+<Example name="KineticScramble" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `text` | `string` | required | Final readable text. |
+| `chars` | `string` | alphanumeric | Glyph set used during scramble frames. |
+| `duration` | `number` | `720` | Reveal duration in milliseconds. |
+| `trigger` | `'view' \| 'hover' \| 'both'` | `'view'` | When the animation runs. |
+| `as` | `'span' \| 'p' \| 'h1' \| 'h2' \| 'h3' \| 'h4'` | `'span'` | Element tag to render. |
+| `class` | `string` | – | Class on the outer element. |
+
+## TextMorph
+
+Fluid SVG gooey-blur morph transition cycling through a list of words.
+
+<Example name="TextMorph" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `words` | `string[]` | required | Words to morph between. |
+| `interval` | `number` | `2200` | Hold duration per word in ms. |
+| `as` | `'span' \| 'p' \| 'h1' \| 'h2' \| 'h3'` | `'span'` | Element tag to render. |
+| `class` | `string` | – | Class on the outer element. |
+
+## RollingDigits
+
+Odometer-style vertical digit reels for crisp numeric reveals.
+
+<Example name="RollingDigits" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `value` | `number` | required | Target numeric value. |
+| `prefix` | `string` | `''` | Optional prefix text. |
+| `suffix` | `string` | `''` | Optional suffix text. |
+| `decimals` | `number` | `0` | Decimal places. |
+| `locale` | `string` | `'de-DE'` | Number formatting locale. |
+| `class` | `string` | – | Class on the outer element. |

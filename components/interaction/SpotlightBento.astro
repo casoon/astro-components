@@ -1,0 +1,164 @@
+---
+export interface Props {
+  /** Radius of the cursor-tracked spotlight in CSS px (default: 340) */
+  radius?: number;
+  /** Minimum column width in CSS px for responsive grid (default: 240) */
+  minWidth?: number;
+  /** Gap between bento cards in CSS px (default: 14) */
+  gap?: number;
+  /** Spotlight tint color (defaults to --casoon-accent) */
+  color?: string;
+  /** Additional CSS class on the outer grid */
+  class?: string;
+}
+
+const {
+  radius = 340,
+  minWidth = 240,
+  gap = 14,
+  color,
+  class: className = '',
+} = Astro.props;
+
+const styleVars = [
+  `--bento-radius:${Math.max(120, radius)}px`,
+  `--bento-min:${Math.max(140, minWidth)}px`,
+  `--bento-gap:${Math.max(4, gap)}px`,
+  color ? `--bento-color:${color}` : '',
+]
+  .filter(Boolean)
+  .join(';');
+---
+
+<casoon-spotlight-bento class:list={['casoon-spotlight-bento', className]} style={styleVars}>
+  <slot />
+</casoon-spotlight-bento>
+
+<style>
+  casoon-spotlight-bento {
+    --bento-color: var(--casoon-accent, #c2410c);
+    --bento-active: 0;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--bento-min, 240px)), 1fr));
+    gap: var(--bento-gap, 14px);
+  }
+
+  casoon-spotlight-bento > :global(*) {
+    position: relative;
+    border-radius: var(--casoon-radius, 12px);
+    background: var(--casoon-surface, Canvas);
+    border: 1px solid var(--casoon-border, color-mix(in oklch, CanvasText 12%, transparent));
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  casoon-spotlight-bento > :global(*)::before,
+  casoon-spotlight-bento > :global(*)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: var(--bento-active, 0);
+    transition: opacity 280ms ease;
+  }
+
+  /* Soft interior radial surface glow */
+  casoon-spotlight-bento > :global(*)::before {
+    z-index: 0;
+    background: radial-gradient(
+      var(--bento-radius, 340px) circle at var(--mx, -999px) var(--my, -999px),
+      color-mix(in oklch, var(--bento-color) 11%, transparent),
+      transparent 65%
+    );
+  }
+
+  /* Crisp 1px border illumination */
+  casoon-spotlight-bento > :global(*)::after {
+    z-index: 2;
+    padding: 1px;
+    background: radial-gradient(
+      calc(var(--bento-radius, 340px) * 0.72) circle at var(--mx, -999px) var(--my, -999px),
+      color-mix(in oklch, var(--bento-color) 72%, transparent),
+      transparent 70%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+
+  casoon-spotlight-bento > :global(*) > :global(*) {
+    position: relative;
+    z-index: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    casoon-spotlight-bento > :global(*)::before,
+    casoon-spotlight-bento > :global(*)::after {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  class CasoonSpotlightBento extends HTMLElement {
+    #cleanup: (() => void) | null = null;
+
+    connectedCallback() {
+      if (this.#cleanup) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      let raf = 0;
+      let lastX = 0;
+      let lastY = 0;
+
+      const update = () => {
+        raf = 0;
+        const children = Array.from(this.children).filter(
+          (el): el is HTMLElement => el instanceof HTMLElement
+        );
+        for (const card of children) {
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty('--mx', `${(lastX - rect.left).toFixed(1)}px`);
+          card.style.setProperty('--my', `${(lastY - rect.top).toFixed(1)}px`);
+        }
+      };
+
+      const onMove = (event: PointerEvent) => {
+        if (event.pointerType === 'touch') return;
+        lastX = event.clientX;
+        lastY = event.clientY;
+        this.style.setProperty('--bento-active', '1');
+        if (!raf) raf = requestAnimationFrame(update);
+      };
+
+      const onLeave = () => {
+        this.style.setProperty('--bento-active', '0');
+      };
+
+      this.addEventListener('pointermove', onMove, { passive: true });
+      this.addEventListener('pointerleave', onLeave, { passive: true });
+
+      this.#cleanup = () => {
+        if (raf) cancelAnimationFrame(raf);
+        this.removeEventListener('pointermove', onMove);
+        this.removeEventListener('pointerleave', onLeave);
+      };
+    }
+
+    disconnectedCallback() {
+      this.#cleanup?.();
+      this.#cleanup = null;
+    }
+  }
+
+  if (!customElements.get('casoon-spotlight-bento')) {
+    customElements.define('casoon-spotlight-bento', CasoonSpotlightBento);
+  }
+</script>

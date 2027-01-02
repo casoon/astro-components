@@ -1,0 +1,122 @@
+---
+export interface Props {
+  /** Volumetric beam tint color (defaults to --casoon-accent) */
+  color?: string;
+  /** Minimum height of the stage (default: "340px") */
+  minHeight?: string;
+  /** Beam intensity from 0.2 to 1 (default: 0.65) */
+  intensity?: number;
+  /** Additional CSS class */
+  class?: string;
+}
+
+const {
+  color,
+  minHeight = '340px',
+  intensity = 0.65,
+  class: className = '',
+} = Astro.props;
+
+const styleVars = [
+  `--lamp-min-h:${minHeight}`,
+  `--lamp-opacity:${Math.min(1, Math.max(0.2, intensity))}`,
+  color ? `--lamp-color:${color}` : '',
+]
+  .filter(Boolean)
+  .join(';');
+---
+
+<section class:list={['casoon-lamp-stage', className]} style={styleVars}>
+  <span class="casoon-lamp-stage__cone" aria-hidden="true"></span>
+  <span class="casoon-lamp-stage__bar" aria-hidden="true"></span>
+  <span class="casoon-lamp-stage__glow" aria-hidden="true"></span>
+  <div class="casoon-lamp-stage__content">
+    <slot />
+  </div>
+</section>
+
+<style>
+  .casoon-lamp-stage {
+    --lamp-color: var(--casoon-accent, #fb923c);
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: var(--lamp-min-h, 340px);
+    padding: clamp(3rem, 7vw, 5.5rem) 1.5rem;
+    overflow: hidden;
+    border-radius: calc(var(--casoon-radius, 12px) + 4px);
+    background: #09090b;
+    color: #f4f4f5;
+    isolation: isolate;
+  }
+
+  .casoon-lamp-stage__cone {
+    position: absolute;
+    top: -10%;
+    left: 50%;
+    width: min(140%, 920px);
+    height: 85%;
+    transform: translateX(-50%);
+    pointer-events: none;
+    opacity: var(--lamp-opacity, 0.65);
+    background:
+      conic-gradient(
+        from 180deg at 50% 0%,
+        transparent 0deg,
+        transparent 115deg,
+        color-mix(in oklch, var(--lamp-color) 75%, transparent) 168deg,
+        #ffffff 180deg,
+        color-mix(in oklch, var(--lamp-color) 75%, transparent) 192deg,
+        transparent 245deg,
+        transparent 360deg
+      );
+    filter: blur(42px);
+    z-index: 0;
+  }
+
+  .casoon-lamp-stage__bar {
+    position: absolute;
+    top: 16%;
+    left: 50%;
+    width: min(62%, 440px);
+    height: 2px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--lamp-color),
+      #ffffff,
+      var(--lamp-color),
+      transparent
+    );
+    box-shadow: 0 0 28px 4px color-mix(in oklch, var(--lamp-color) 70%, transparent);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .casoon-lamp-stage__glow {
+    position: absolute;
+    top: 14%;
+    left: 50%;
+    width: min(76%, 560px);
+    height: 160px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: radial-gradient(
+      ellipse at center,
+      color-mix(in oklch, var(--lamp-color) 42%, transparent),
+      transparent 70%
+    );
+    filter: blur(28px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .casoon-lamp-stage__content {
+    position: relative;
+    z-index: 2;
+    max-width: 44rem;
+    text-align: center;
+  }
+</style>

@@ -35,7 +35,7 @@ test('package.json has zero runtime dependencies, valid subpath exports, and shi
   assert.ok(fs.existsSync(path.join(rootDir, 'CHANGELOG.md')), 'CHANGELOG.md must exist at package root');
 });
 
-test('index.ts barrel exports all 36 modern components and 4 v0.3 compatibility aliases', () => {
+test('index.ts barrel exports all 56 modern components and 4 v0.3 compatibility aliases', () => {
   const expectedExports = [
     'HairlineGrid',
     'TopoContours',
@@ -73,6 +73,27 @@ test('index.ts barrel exports all 36 modern components and 4 v0.3 compatibility 
     'HalftoneImage',
     'AsciiImage',
     'NoiseSurface',
+    // High-end showcase components
+    'BorderBeam',
+    'LiquidGlass',
+    'MeshAurora',
+    'ShaderWave',
+    'SpotlightBento',
+    'TiltCard',
+    'CommandPalette',
+    'DockMagnifier',
+    'KineticScramble',
+    'CursorLens',
+    'ContainerScroll3D',
+    'AnimatedBeam',
+    'LampStage',
+    'RippleField',
+    'OrbitShowcase',
+    'TextMorph',
+    'RollingDigits',
+    'TerminalReplay',
+    'RetroGrid3D',
+    'CursorTrail',
     // Legacy v0.3 aliases
     'CanvasGrid',
     'BeforeAfterSlider',

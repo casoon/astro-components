@@ -1,0 +1,155 @@
+---
+export interface Props {
+  /** Number of trail dots (default: 10) */
+  count?: number;
+  /** Dot base size in CSS px (default: 10) */
+  size?: number;
+  /** Trail tint color (defaults to --casoon-accent) */
+  color?: string;
+  /** Additional CSS class */
+  class?: string;
+}
+
+const {
+  count = 10,
+  size = 10,
+  color,
+  class: className = '',
+} = Astro.props;
+
+const dotCount = Math.min(20, Math.max(4, Math.round(count)));
+---
+
+<casoon-cursor-trail
+  class:list={['casoon-cursor-trail', className]}
+  style={`--ct-size:${Math.max(4, size)}px;${color ? `--ct-color:${color};` : ''}`}
+  data-count={dotCount}
+>
+  <div class="casoon-cursor-trail__content">
+    <slot />
+  </div>
+  <div class="casoon-cursor-trail__layer" aria-hidden="true">
+    {Array.from({ length: dotCount }).map(() => (
+      <span class="casoon-cursor-trail__dot" />
+    ))}
+  </div>
+</casoon-cursor-trail>
+
+<style>
+  casoon-cursor-trail {
+    --ct-color: var(--casoon-accent, #c2410c);
+    position: relative;
+    display: block;
+    overflow: hidden;
+  }
+
+  .casoon-cursor-trail__content {
+    position: relative;
+    z-index: 1;
+  }
+
+  .casoon-cursor-trail__layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .casoon-cursor-trail__dot {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--ct-size, 10px);
+    height: var(--ct-size, 10px);
+    border-radius: 999px;
+    background: var(--ct-color);
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+    will-change: transform, opacity;
+  }
+
+  @media (hover: none), (prefers-reduced-motion: reduce) {
+    .casoon-cursor-trail__layer {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  class CasoonCursorTrail extends HTMLElement {
+    #cleanup: (() => void) | null = null;
+
+    connectedCallback() {
+      if (this.#cleanup) return;
+      if (window.matchMedia('(hover: none), (prefers-reduced-motion: reduce)').matches) return;
+
+      const dots = Array.from(this.querySelectorAll<HTMLElement>('.casoon-cursor-trail__dot'));
+      if (!dots.length) return;
+
+      const state = dots.map(() => ({ x: 0, y: 0 }));
+      let targetX = 0;
+      let targetY = 0;
+      let active = false;
+      let raf = 0;
+
+      const tick = () => {
+        raf = 0;
+        let x = targetX;
+        let y = targetY;
+        let moving = false;
+        dots.forEach((dot, i) => {
+          const s = state[i]!;
+          const ease = 0.28 - Math.min(0.14, i * 0.01);
+          s.x += (x - s.x) * ease;
+          s.y += (y - s.y) * ease;
+          const scale = Math.max(0.25, 1 - i / (dots.length + 1));
+          const opacity = active ? Math.max(0, (1 - i / dots.length) * 0.72) : 0;
+          dot.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) translate(-50%, -50%) scale(${scale.toFixed(2)})`;
+          dot.style.opacity = opacity.toFixed(3);
+          if (Math.abs(x - s.x) > 0.2 || Math.abs(y - s.y) > 0.2) moving = true;
+          x = s.x;
+          y = s.y;
+        });
+        if (active || moving) raf = requestAnimationFrame(tick);
+      };
+
+      const onMove = (event: PointerEvent) => {
+        if (event.pointerType === 'touch') return;
+        const rect = this.getBoundingClientRect();
+        targetX = event.clientX - rect.left;
+        targetY = event.clientY - rect.top;
+        if (!active) {
+          state.forEach((s) => {
+            s.x = targetX;
+            s.y = targetY;
+          });
+          active = true;
+        }
+        if (!raf) raf = requestAnimationFrame(tick);
+      };
+
+      const onLeave = () => {
+        active = false;
+        if (!raf) raf = requestAnimationFrame(tick);
+      };
+
+      this.addEventListener('pointermove', onMove, { passive: true });
+      this.addEventListener('pointerleave', onLeave, { passive: true });
+
+      this.#cleanup = () => {
+        if (raf) cancelAnimationFrame(raf);
+        this.removeEventListener('pointermove', onMove);
+        this.removeEventListener('pointerleave', onLeave);
+      };
+    }
+
+    disconnectedCallback() {
+      this.#cleanup?.();
+      this.#cleanup = null;
+    }
+  }
+
+  if (!customElements.get('casoon-cursor-trail')) {
+    customElements.define('casoon-cursor-trail', CasoonCursorTrail);
+  }
+</script>

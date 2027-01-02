@@ -37,3 +37,79 @@ Wraps a button or link and moves it a little towards the pointer. Touch screens 
 | `strength` | `number` | `0.26` | Share of the distance to the pointer. |
 | `maxShift` | `number` | `14` | Largest shift in CSS pixels. |
 | `class` | `string` | – | Class on the outer element. |
+
+## SpotlightBento
+
+Responsive bento grid whose cards share a cursor-tracked 1px border glow and soft interior spotlight.
+
+<Example name="SpotlightBento" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `radius` | `number` | `340` | Spotlight radius in CSS pixels. |
+| `minWidth` | `number` | `240` | Minimum card width in CSS pixels. |
+| `gap` | `number` | `14` | Gap between cards in CSS pixels. |
+| `color` | `string` | `--casoon-accent` | Spotlight tint color. |
+| `class` | `string` | – | Class on the outer element. |
+
+## TiltCard
+
+3D perspective showcase card with damped tilt, sliding specular glare and optional holographic foil sheen.
+
+<Example name="TiltCard" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `maxTilt` | `number` | `10` | Maximum rotation angle in degrees. |
+| `perspective` | `number` | `900` | CSS perspective distance in pixels. |
+| `scale` | `number` | `1.02` | Subtle lift scale on hover. |
+| `glare` | `boolean` | `true` | Shows specular glare highlight. |
+| `foil` | `boolean` | `false` | Adds holographic foil sheen. |
+| `radius` | `string` | `--casoon-radius` | Border radius override. |
+| `class` | `string` | – | Class on the outer element. |
+
+## CommandPalette
+
+Keyboard-first command launcher built on native `<dialog>` with Cmd/Ctrl+K toggle, live filtering and arrow-key navigation.
+
+<Example name="CommandPalette" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `items` | `CommandItem[]` | required | Commands to show in the list. |
+| `triggerLabel` | `string` | `'Suche öffnen'` | Trigger button label. |
+| `placeholder` | `string` | German | Search input placeholder. |
+| `emptyLabel` | `string` | `'Keine Treffer'` | Empty state message. |
+| `dialogLabel` | `string` | `'Befehlspalette'` | Accessible dialog label. |
+| `closeLabel` | `string` | `'Schließen'` | Close button label. |
+| `shortcutKey` | `string` | `'k'` | Key paired with Cmd/Ctrl. |
+| `class` | `string` | – | Class on the outer element. |
+
+## TerminalReplay
+
+Animated CLI session with typing effect, staged output lines and copy button.
+
+<Example name="TerminalReplay" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `lines` | `TerminalLine[]` | required | Array of `command`, `output` or `success` lines. |
+| `title` | `string` | `'terminal'` | Header title. |
+| `prompt` | `string` | `'$'` | Command prompt symbol. |
+| `speed` | `number` | `26` | Typing speed per character in ms. |
+| `copyLabel` | `string` | `'Kopieren'` | Copy button label. |
+| `copiedLabel` | `string` | `'Kopiert'` | Confirmation label after copying. |
+| `class` | `string` | – | Class on the outer element. |
+
+## CursorTrail
+
+Smoothly fading particle trail following the pointer on fine-pointer devices.
+
+<Example name="CursorTrail" />
+
+| Prop | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `count` | `number` | `10` | Number of trail dots. |
+| `size` | `number` | `10` | Base dot diameter in pixels. |
+| `color` | `string` | `--casoon-accent` | Dot tint color. |
+| `class` | `string` | – | Class on the outer element. |

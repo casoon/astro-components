@@ -1,0 +1,104 @@
+---
+export interface Props {
+  /** Number of concentric rings (default: 6) */
+  rings?: number;
+  /** Size of the innermost ring in CSS px (default: 92) */
+  baseSize?: number;
+  /** Spacing between rings in CSS px (default: 68) */
+  spacing?: number;
+  /** Pulse animation duration in seconds (default: 3.6) */
+  duration?: number;
+  /** Optional container height (default: "280px") */
+  height?: string;
+  /** Additional CSS class */
+  class?: string;
+}
+
+const {
+  rings = 6,
+  baseSize = 92,
+  spacing = 68,
+  duration = 3.6,
+  height = '280px',
+  class: className = '',
+} = Astro.props;
+
+const count = Math.min(12, Math.max(2, Math.round(rings)));
+const items = Array.from({ length: count }, (_, i) => i);
+---
+
+<div
+  class:list={['casoon-ripple-field', className]}
+  style={`--rf-height:${height};--rf-dur:${Math.max(1.2, duration)}s;`}
+>
+  <div class="casoon-ripple-field__rings" aria-hidden="true">
+    {
+      items.map((i) => {
+        const size = baseSize + i * spacing;
+        const opacity = Math.max(0.08, 0.42 - i * 0.055);
+        const delay = (i * 0.28).toFixed(2);
+        return (
+          <span
+            class="casoon-ripple-field__ring"
+            style={`width:${size}px;height:${size}px;opacity:${opacity.toFixed(2)};animation-delay:${delay}s;`}
+          />
+        );
+      })
+    }
+  </div>
+  <div class="casoon-ripple-field__center">
+    <slot />
+  </div>
+</div>
+
+<style>
+  .casoon-ripple-field {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: var(--rf-height, 280px);
+    overflow: hidden;
+    border-radius: var(--casoon-radius, 12px);
+    mask-image: radial-gradient(circle at center, #000 30%, transparent 92%);
+    -webkit-mask-image: radial-gradient(circle at center, #000 30%, transparent 92%);
+  }
+
+  .casoon-ripple-field__rings {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .casoon-ripple-field__ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    border-radius: 999px;
+    border: 1px solid color-mix(in oklch, var(--casoon-accent, #c2410c) 55%, CanvasText);
+    background: color-mix(in oklch, var(--casoon-accent, #c2410c) 4%, transparent);
+    transform: translate(-50%, -50%) scale(1);
+    animation: casoon-ripple-pulse var(--rf-dur, 3.6s) ease-in-out infinite;
+  }
+
+  .casoon-ripple-field__center {
+    position: relative;
+    z-index: 2;
+  }
+
+  @keyframes casoon-ripple-pulse {
+    0%,
+    100% {
+      transform: translate(-50%, -50%) scale(1);
+    }
+    50% {
+      transform: translate(-50%, -50%) scale(0.92);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .casoon-ripple-field__ring {
+      animation: none;
+    }
+  }
+</style>

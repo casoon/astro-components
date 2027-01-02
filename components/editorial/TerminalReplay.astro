@@ -1,0 +1,241 @@
+---
+export interface TerminalLine {
+  kind: 'command' | 'output' | 'success';
+  text: string;
+}
+
+export interface Props {
+  /** Sequence of terminal lines */
+  lines: TerminalLine[];
+  /** Window title (default: "terminal") */
+  title?: string;
+  /** Prompt prefix for command lines (default: "$") */
+  prompt?: string;
+  /** Typing speed per character in ms (default: 26) */
+  speed?: number;
+  /** Copy button label (default: "Kopieren") */
+  copyLabel?: string;
+  /** Copied confirmation label (default: "Kopiert") */
+  copiedLabel?: string;
+  /** Additional CSS class */
+  class?: string;
+}
+
+const {
+  lines = [],
+  title = 'terminal',
+  prompt = '$',
+  speed = 26,
+  copyLabel = 'Kopieren',
+  copiedLabel = 'Kopiert',
+  class: className = '',
+} = Astro.props;
+
+const rawCommands = lines
+  .filter((l) => l.kind === 'command')
+  .map((l) => l.text)
+  .join('\n');
+---
+
+<casoon-terminal-replay
+  class:list={['casoon-term', className]}
+  data-speed={Math.max(8, speed)}
+  data-copy={rawCommands}
+  data-copy-label={copyLabel}
+  data-copied-label={copiedLabel}
+>
+  <header class="casoon-term__bar">
+    <span class="casoon-term__dots" aria-hidden="true">
+      <span></span><span></span><span></span>
+    </span>
+    <span class="casoon-term__title">{title}</span>
+    <button type="button" class="casoon-term__copy">{copyLabel}</button>
+  </header>
+  <div class="casoon-term__body" role="region" aria-label={title}>
+    {
+      lines.map((line, i) => (
+        <div
+          class:list={['casoon-term__line', `casoon-term__line--${line.kind}`]}
+          data-index={i}
+          data-full={line.text}
+        >
+          {line.kind === 'command' && (
+            <span class="casoon-term__prompt" aria-hidden="true">
+              {prompt}
+            </span>
+          )}
+          <span class="casoon-term__text">{line.text}</span>
+        </div>
+      ))
+    }
+  </div>
+</casoon-terminal-replay>
+
+<style>
+  casoon-terminal-replay {
+    display: block;
+    border-radius: calc(var(--casoon-radius, 12px) + 2px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #0d0d10;
+    color: #e4e4e7;
+    font-family: var(--casoon-mono, ui-monospace, 'SF Mono', Menlo, monospace);
+    font-size: 0.84rem;
+    overflow: hidden;
+    box-shadow: 0 22px 48px -24px rgba(0, 0, 0, 0.55);
+  }
+
+  .casoon-term__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 0.9rem;
+    background: rgba(255, 255, 255, 0.04);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .casoon-term__dots {
+    display: inline-flex;
+    gap: 0.4rem;
+  }
+
+  .casoon-term__dots span {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .casoon-term__title {
+    font-size: 0.72rem;
+    opacity: 0.68;
+  }
+
+  .casoon-term__copy {
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.68rem;
+    padding: 0.2rem 0.5rem;
+    cursor: pointer;
+  }
+
+  .casoon-term__copy:hover {
+    border-color: var(--casoon-accent, #fb923c);
+  }
+
+  .casoon-term__body {
+    padding: 1rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+    line-height: 1.55;
+    min-height: 7.5rem;
+  }
+
+  .casoon-term__line {
+    display: flex;
+    gap: 0.55rem;
+    transition: opacity 220ms ease;
+  }
+
+  .casoon-term__line[data-hidden='true'] {
+    opacity: 0;
+  }
+
+  .casoon-term__prompt {
+    color: var(--casoon-accent, #fb923c);
+    user-select: none;
+  }
+
+  .casoon-term__line--output {
+    opacity: 0.72;
+  }
+
+  .casoon-term__line--success {
+    color: #4ade80;
+  }
+</style>
+
+<script>
+  class CasoonTerminalReplay extends HTMLElement {
+    #observer: IntersectionObserver | null = null;
+    #timers: number[] = [];
+
+    connectedCallback() {
+      const copyBtn = this.querySelector<HTMLButtonElement>('.casoon-term__copy');
+      const copyText = this.dataset.copy || '';
+      const copyLabel = this.dataset.copyLabel || 'Kopieren';
+      const copiedLabel = this.dataset.copiedLabel || 'Kopiert';
+
+      copyBtn?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(copyText);
+          copyBtn.textContent = copiedLabel;
+          window.setTimeout(() => {
+            copyBtn.textContent = copyLabel;
+          }, 1400);
+        } catch {
+          // ignore clipboard denial
+        }
+      });
+
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      const lines = Array.from(this.querySelectorAll<HTMLElement>('.casoon-term__line'));
+      const speed = Math.max(8, Number(this.dataset.speed) || 26);
+
+      const play = () => {
+        lines.forEach((line) => {
+          line.dataset.hidden = 'true';
+        });
+        let offset = 150;
+        for (const line of lines) {
+          const textEl = line.querySelector<HTMLElement>('.casoon-term__text');
+          const full = line.dataset.full || '';
+          const isCmd = line.classList.contains('casoon-term__line--command');
+          const start = offset;
+          this.#timers.push(
+            window.setTimeout(() => {
+              line.dataset.hidden = 'false';
+              if (isCmd && textEl) {
+                textEl.textContent = '';
+                Array.from(full).forEach((ch, idx) => {
+                  this.#timers.push(
+                    window.setTimeout(() => {
+                      textEl.textContent += ch;
+                    }, idx * speed)
+                  );
+                });
+              }
+            }, start)
+          );
+          offset += isCmd ? full.length * speed + 280 : 220;
+        }
+      };
+
+      this.#observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            play();
+            this.#observer?.disconnect();
+          }
+        },
+        { threshold: 0.25 }
+      );
+      this.#observer.observe(this);
+    }
+
+    disconnectedCallback() {
+      this.#observer?.disconnect();
+      this.#timers.forEach((id) => clearTimeout(id));
+      this.#timers = [];
+    }
+  }
+
+  if (!customElements.get('casoon-terminal-replay')) {
+    customElements.define('casoon-terminal-replay', CasoonTerminalReplay);
+  }
+</script>
